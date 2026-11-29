@@ -284,7 +284,7 @@ public class NewElementHandler extends AbstractHandler {
     }
     
     private void setDialogLocation(Shell dialog) {
-        Rectangle monitorBounds = dialog.getMonitor().getBounds();
+        Rectangle monitorBounds = dialog.getMonitor().getClientArea(); // don't get taskbar/dock
         Rectangle dialogBounds = dialog.getBounds();
         
         int posX = cursorLocation.x;
