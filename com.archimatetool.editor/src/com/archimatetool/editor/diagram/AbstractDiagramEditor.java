@@ -338,8 +338,11 @@ implements IDiagramModelEditor, IContextProvider, ITabbedPropertySheetPageContri
         viewer.setRootEditPart(new ScalableFreeformRootEditPart() {
             @Override
             protected GridLayer createGridLayer() {
-                // Use new HierarchicalGridLayer
-                return new HierarchicalGridLayer();
+                HierarchicalGridLayer gridLayer = new HierarchicalGridLayer();
+                // Increase grid alpha values as defaults are too light
+                gridLayer.setMajorAlpha(50);
+                gridLayer.setMinorAlpha(100);
+                return gridLayer;
             }
             
             @Override
