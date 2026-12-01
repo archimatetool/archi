@@ -165,6 +165,31 @@ import com.archimatetool.model.util.LightweightAdapter;
 public abstract class AbstractDiagramEditor extends GraphicalEditorWithFlyoutPalette
 implements IDiagramModelEditor, IContextProvider, ITabbedPropertySheetPageContributor {
 
+    /**
+     * Custom ScalableFreeformRootEditPart
+     */
+    protected static class DiagramRootEditPart extends ScalableFreeformRootEditPart {
+        @Override
+        protected GridLayer createGridLayer() {
+            HierarchicalGridLayer gridLayer = new HierarchicalGridLayer();
+            // Increase grid alpha values as defaults are too light
+            gridLayer.setMajorAlpha(50);
+            gridLayer.setMinorAlpha(100);
+            return gridLayer;
+        }
+
+        @Override
+        public DragTracker getDragTracker(Request req) {
+            // Use a CustomMarqueeRectangleFigure
+            return new MarqueeDragTracker() {
+                @Override
+                protected IFigure createMarqueeRectangleFigure() {
+                    return new MarqueeSelectionFigure();
+                }
+            };
+        }
+    }
+
     /*
      * Error handlers
      */
@@ -335,27 +360,7 @@ implements IDiagramModelEditor, IContextProvider, ITabbedPropertySheetPageContri
      * Create the Root Edit Part
      */
     protected void createRootEditPart(GraphicalViewer viewer) {
-        viewer.setRootEditPart(new ScalableFreeformRootEditPart() {
-            @Override
-            protected GridLayer createGridLayer() {
-                HierarchicalGridLayer gridLayer = new HierarchicalGridLayer();
-                // Increase grid alpha values as defaults are too light
-                gridLayer.setMajorAlpha(50);
-                gridLayer.setMinorAlpha(100);
-                return gridLayer;
-            }
-            
-            @Override
-            public DragTracker getDragTracker(Request req) {
-                // Use a CustomMarqueeRectangleFigure
-                return new MarqueeDragTracker() {
-                    @Override
-                    protected IFigure createMarqueeRectangleFigure() {
-                        return new MarqueeSelectionFigure();
-                    }
-                };
-            }
-        });
+        viewer.setRootEditPart(new DiagramRootEditPart());
     }
     
     @Override
