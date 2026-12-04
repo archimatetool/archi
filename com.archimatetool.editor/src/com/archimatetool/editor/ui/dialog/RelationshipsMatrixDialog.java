@@ -29,12 +29,16 @@ import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.PlatformUI;
 
+import com.archimatetool.editor.ArchiPlugin;
 import com.archimatetool.editor.ui.ArchiLabelProvider;
 import com.archimatetool.editor.ui.IArchiImages;
 import com.archimatetool.editor.ui.components.ExtendedTitleAreaDialog;
@@ -68,6 +72,10 @@ public class RelationshipsMatrixDialog extends ExtendedTitleAreaDialog {
     }
     
     private Grid grid;
+    
+    // If true, rows are "from" columns are "to", else columns are "from" rows are "to"
+    private static final String PREFS_KEY = "RelationshipsMatrixDialog_RowFrom"; //$NON-NLS-1$
+    private boolean isRowFrom;
     
     @Override
     protected Control createDialogArea(Composite parent) {
@@ -104,8 +112,8 @@ public class RelationshipsMatrixDialog extends ExtendedTitleAreaDialog {
                 int cellWidth = getBounds().width;
                 int cellHeight = getBounds().height;
                 
-                String rowLabel = "From \u2193"; //$NON-NLS-1$
-                String colLabel = "To \u2192";   //$NON-NLS-1$
+                String rowLabel = isRowFrom ? "From \u2193" : "To \u2193"; //$NON-NLS-1$ //$NON-NLS-2$
+                String colLabel = isRowFrom ? "To \u2192" : "From \u2192";   //$NON-NLS-1$ //$NON-NLS-2$
                 
                 // Calculate dimensions so labels sit neatly in corners
                 Point rowExtent = gc.stringExtent(rowLabel);
@@ -123,9 +131,12 @@ public class RelationshipsMatrixDialog extends ExtendedTitleAreaDialog {
             }
         });
         
+        Composite comp = new Composite(client, SWT.NONE);
+        comp.setLayout(new GridLayout());
+        GridDataFactory.create(SWT.NONE).align(SWT.LEFT, SWT.TOP).applyTo(comp);
+        
         // Relationships letter keys
-        Label label = new Label(client, SWT.NONE);
-        GridDataFactory.create(SWT.NONE).align(SWT.LEFT, SWT.TOP).applyTo(label);
+        Label label = new Label(comp, SWT.NONE);
         
         StringBuilder sb = new StringBuilder();
         for(Entry<Character, EClass> entry : RelationshipsMatrix.INSTANCE.getRelationsKeyMap().entrySet()) {
@@ -136,6 +147,37 @@ public class RelationshipsMatrixDialog extends ExtendedTitleAreaDialog {
         }
         
         label.setText(sb.toString());
+        
+        // Axis buttons
+        Group group = new Group(comp, SWT.NONE);
+        group.setText("Axis"); //$NON-NLS-1$
+        group.setLayout(new GridLayout());
+        group.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
+        
+        // Preference
+        ArchiPlugin.getInstance().getPreferenceStore().setDefault(PREFS_KEY, true);
+        isRowFrom = ArchiPlugin.getInstance().getPreferenceStore().getBoolean(PREFS_KEY);
+
+        Button rowAsFromButton = new Button(group, SWT.RADIO);
+        rowAsFromButton.setText("From \u2193 To \u2192"); //$NON-NLS-1$
+        rowAsFromButton.setSelection(isRowFrom);
+
+        Button colAsFromButton = new Button(group, SWT.RADIO);
+        colAsFromButton.setText("To \u2193 From \u2192"); //$NON-NLS-1$
+        colAsFromButton.setSelection(!isRowFrom);
+        
+        Listener axisListener = event -> {
+            Button selected = (Button)event.widget;
+            if(selected.getSelection()) {
+                isRowFrom = (selected == rowAsFromButton);
+                viewer.refresh();
+                packColumns();
+                ArchiPlugin.getInstance().getPreferenceStore().setValue(PREFS_KEY, isRowFrom);
+            }
+        };
+        
+        rowAsFromButton.addListener(SWT.Selection, axisListener);
+        colAsFromButton.addListener(SWT.Selection, axisListener);
         
         // Row header label provider
         viewer.setRowHeaderLabelProvider(new CellLabelProvider() {
@@ -161,12 +203,12 @@ public class RelationshipsMatrixDialog extends ExtendedTitleAreaDialog {
             
             // Column header
             if(eClass == IArchimatePackage.eINSTANCE.getArchimateRelationship()) {
+                column.setText(Messages.RelationshipsMatrixDialog_3);
                 column.setImage(ArchiLabelProvider.INSTANCE.getImage(IArchimatePackage.eINSTANCE.getAssociationRelationship()));
-                column.setHeaderTooltip(Messages.RelationshipsMatrixDialog_3);
             }
             else {
+                column.setText(ArchiLabelProvider.INSTANCE.getDefaultName(eClass));
                 column.setImage(ArchiLabelProvider.INSTANCE.getImage(eClass));
-                column.setHeaderTooltip(ArchiLabelProvider.INSTANCE.getDefaultName(eClass));
             }
         }
         
@@ -194,9 +236,13 @@ public class RelationshipsMatrixDialog extends ExtendedTitleAreaDialog {
         super.create();
         
         // Pack columns here not in createDialogArea
+        packColumns();
+    }
+    
+    private void packColumns() {
         for(GridColumn column : grid.getColumns()) {
             column.pack();
-            column.setWidth(column.getWidth() + 3); // Add some padding
+            //column.setWidth(column.getWidth() + 3); // Add some padding
         }
     }
     
@@ -219,7 +265,9 @@ public class RelationshipsMatrixDialog extends ExtendedTitleAreaDialog {
 
         @Override
         public String getColumnText(Object element, int columnIndex) {
-            return RelationshipsMatrix.INSTANCE.getRelationKeys((EClass)element, getData().get(columnIndex));
+            EClass fromClass = isRowFrom ? (EClass)element : getData().get(columnIndex);
+            EClass toClass = isRowFrom ? getData().get(columnIndex) : (EClass)element;
+            return RelationshipsMatrix.INSTANCE.getRelationKeys(fromClass, toClass);
         }
     }
     
