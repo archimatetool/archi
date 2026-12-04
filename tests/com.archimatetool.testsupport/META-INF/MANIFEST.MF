@@ -7,6 +7,7 @@ Bundle-Vendor: Archi
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Eclipse-BundleShape: dir
 Export-Package: com.archimatetool.tests
+Import-Package: org.eclipse.gef.internal
 Require-Bundle: org.eclipse.core.runtime,
  org.eclipse.ui
 Bundle-ClassPath: .

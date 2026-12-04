@@ -43,6 +43,23 @@ public class TestUtils {
      * Test Folder in Temp dir
      */
     public static File TMP_FOLDER = new File(System.getProperty("java.io.tmpdir"), TESTS_TEMP_FOLDER);
+    
+    /*
+     * Workaround for GEF instantiating org.eclipse.gef.internal.InternalImages class
+     * when InternalImages#dispose is called in InternalGEFPlugin#stop()
+     * by instantiating it before each test module is called by Tycho.
+     * See https://github.com/eclipse-gef/gef-classic/issues/1222
+     */
+    static {
+        if(Platform.OS_MACOSX.equals(Platform.getOS())) {
+            try {
+                Class.forName("org.eclipse.gef.internal.InternalImages");
+            }
+            catch(ClassNotFoundException ex) {
+                ex.printStackTrace();
+            } 
+        }
+    }
         
     /**
      * @return a Temporary Folder for testing.  Will be deleted on exit (if empty).
