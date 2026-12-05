@@ -43,7 +43,6 @@ import com.archimatetool.editor.diagram.FloatingPalette;
 import com.archimatetool.editor.diagram.IDiagramModelEditor;
 import com.archimatetool.editor.ui.IArchiImages;
 import com.archimatetool.editor.ui.components.PartListenerAdapter;
-import com.archimatetool.editor.utils.PlatformUtils;
 
 
 
@@ -108,7 +107,7 @@ public class FullScreenAction extends WorkbenchPartAction {
         }
     };
     
-    private IMenuListener contextMenuListener = (manager) -> {
+    private IMenuListener contextMenuListener = manager -> {
         manager.add(new Separator());
 
         if(!fFloatingPalette.isOpen()) {
@@ -175,13 +174,9 @@ public class FullScreenAction extends WorkbenchPartAction {
         fGraphicalViewer.getControl().addListener(SWT.KeyDown, keyListener);
 
         // Create new Shell
-        // SWT.RESIZE is needed for Linux Wayland
-        int style = PlatformUtils.isWindows() || PlatformUtils.isLinuxX11() ? SWT.NONE : SWT.RESIZE;
-        fNewShell = new Shell(Display.getCurrent(), style);
+        // SWT.RESIZE is needed for Linux and is OK on Windows
+        fNewShell = new Shell(fOldParent.getShell(), SWT.RESIZE); // Shell has to be parented by current monitor's Shell
         
-        // To put the full screen on the current monitor
-        fNewShell.setLocation(fOldParent.getShell().getLocation());
-
         fNewShell.setFullScreen(true);
         fNewShell.setMaximized(true);
         fNewShell.setText(Display.getAppName());
