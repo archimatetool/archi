@@ -5,8 +5,8 @@
  */
 package com.archimatetool.editor.diagram.actions;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.eclipse.core.commands.Command;
 import org.eclipse.gef.DefaultEditDomain;
@@ -40,7 +40,6 @@ import org.eclipse.ui.keys.IBindingService;
 
 import com.archimatetool.editor.actions.ArchiActionFactory;
 import com.archimatetool.editor.diagram.FloatingPalette;
-import com.archimatetool.editor.diagram.IDiagramModelEditor;
 import com.archimatetool.editor.ui.IArchiImages;
 import com.archimatetool.editor.ui.components.PartListenerAdapter;
 import com.archimatetool.editor.utils.PlatformUtils;
@@ -49,11 +48,6 @@ import com.archimatetool.editor.utils.PlatformUtils;
 
 /**
  * Full Screen Action
- * 
- * Works on Windows and Linux but not Mac >= 10.7
- * Mac's own full screen action conflicts starting from Eclipse 3.8 since Shell.setFullScreen(boolean) was changed
- * to use Mac's full screen.
- * 
  * @author Phillip Beauvoir
  */
 public class FullScreenAction extends WorkbenchPartAction {
@@ -66,19 +60,9 @@ public class FullScreenAction extends WorkbenchPartAction {
     private Composite fOldParent;
     private PaletteViewer fOldPaletteViewer;
     private FloatingPalette fFloatingPalette;
-    private List<KeyBinding> keyBindings;
     
-    private static class KeyBinding {
-        public KeyBinding(int modKeys, int key, Object actionOrCommandId) {
-            this.modKeys = modKeys;
-            this.key = key;
-            this.actionOrCommandId = actionOrCommandId;
-        }
-        
-        int modKeys;
-        int key;
-        Object actionOrCommandId;
-    }
+    private record KeyCombo(int modKeys, int key) {}
+    private Map<KeyCombo, Object> keyBindings;
     
     private Listener keyListener = e -> {
         // Escape pressed, close this Shell
@@ -96,7 +80,7 @@ public class FullScreenAction extends WorkbenchPartAction {
         else if(o instanceof String commandId) {
             ICommandService commandService = getWorkbenchPart().getSite().getService(ICommandService.class);
             Command command = commandService.getCommand(commandId);
-            if(command.isDefined() && command.isEnabled() ) {
+            if(command.isDefined() && command.isEnabled()) {
                 try {
                     IHandlerService handlerService = getWorkbenchPart().getSite().getService(IHandlerService.class);
                     handlerService.executeCommand(commandId, null);
@@ -108,7 +92,7 @@ public class FullScreenAction extends WorkbenchPartAction {
         }
     };
     
-    private IMenuListener contextMenuListener = (manager) -> {
+    private IMenuListener contextMenuListener = manager -> {
         manager.add(new Separator());
 
         if(!fFloatingPalette.isOpen()) {
@@ -175,13 +159,9 @@ public class FullScreenAction extends WorkbenchPartAction {
         fGraphicalViewer.getControl().addListener(SWT.KeyDown, keyListener);
 
         // Create new Shell
-        // SWT.RESIZE is needed for Linux Wayland
-        int style = PlatformUtils.isWindows() || PlatformUtils.isLinuxX11() ? SWT.NONE : SWT.RESIZE;
-        fNewShell = new Shell(Display.getCurrent(), style);
+        // SWT.RESIZE is needed for Linux
+        fNewShell = new Shell(fOldParent.getShell(), PlatformUtils.isLinux() ? SWT.RESIZE : SWT.NONE); // Shell has to be parented by current monitor's Shell
         
-        // To put the full screen on the current monitor
-        fNewShell.setLocation(fOldParent.getShell().getLocation());
-
         fNewShell.setFullScreen(true);
         fNewShell.setMaximized(true);
         fNewShell.setText(Display.getAppName());
@@ -201,14 +181,11 @@ public class FullScreenAction extends WorkbenchPartAction {
         fNewShell.layout();
         fNewShell.open();
         
-        fFloatingPalette = new FloatingPalette((IDiagramModelEditor)((DefaultEditDomain)fGraphicalViewer.getEditDomain()).getEditorPart(),
+        fFloatingPalette = new FloatingPalette(((DefaultEditDomain)fGraphicalViewer.getEditDomain()).getEditorPart(),
                 fNewShell);
         if(fFloatingPalette.getPaletteState().isOpen) {
             fFloatingPalette.open();
         }
-        
-        // Disable the old parent shell
-        fOldParent.getShell().setEnabled(false);
         
         // Listen to Parts being closed
         getWorkbenchPart().getSite().getWorkbenchWindow().getPartService().addPartListener(partListener);
@@ -234,12 +211,6 @@ public class FullScreenAction extends WorkbenchPartAction {
         fGraphicalViewer.getEditDomain().setPaletteViewer(fOldPaletteViewer);
         fGraphicalViewer.getControl().setParent(fOldParent);
         fOldParent.layout();
-        
-        // Enable the old parent shell
-        fOldParent.getShell().setEnabled(true);
-
-        // Focus
-        getWorkbenchPart().getSite().getWorkbenchWindow().getShell().setFocus();
 
         dispose(); // Do this last
     }
@@ -248,7 +219,7 @@ public class FullScreenAction extends WorkbenchPartAction {
      * Add common Key bindings to Actions
      */
     private void addKeyBindings() {
-        keyBindings = new ArrayList<KeyBinding>();
+        keyBindings = new HashMap<>();
         
         ActionRegistry registry = getWorkbenchPart().getAdapter(ActionRegistry.class);
         IBindingService service = getWorkbenchPart().getSite().getService(IBindingService.class);
@@ -279,7 +250,7 @@ public class FullScreenAction extends WorkbenchPartAction {
     private void addCommandKeyBinding(IBindingService service, String commandId) {
         KeyStroke ks = getKeyStroke(service, commandId);
         if(ks != null) {
-            keyBindings.add(new KeyBinding(ks.getModifierKeys(), Character.toLowerCase(ks.getNaturalKey()), commandId));
+            keyBindings.put(new KeyCombo(ks.getModifierKeys(), Character.toLowerCase(ks.getNaturalKey())), commandId);
         }
     }
     
@@ -296,7 +267,7 @@ public class FullScreenAction extends WorkbenchPartAction {
     private void addActionKeyBinding(ActionRegistry registry, IBindingService service, String actionId, String commandId) {
         KeyStroke ks = getKeyStroke(service, commandId);
         if(ks != null) {
-            keyBindings.add(new KeyBinding(ks.getModifierKeys(), Character.toLowerCase(ks.getNaturalKey()), registry.getAction(actionId)));
+            keyBindings.put(new KeyCombo(ks.getModifierKeys(), Character.toLowerCase(ks.getNaturalKey())), registry.getAction(actionId));
         }
     }
     
@@ -311,14 +282,7 @@ public class FullScreenAction extends WorkbenchPartAction {
 
         int mod = e.stateMask;
         int key = Character.toLowerCase(e.keyCode);
-
-        for(KeyBinding kb : keyBindings) {
-            if(mod == kb.modKeys && key == kb.key) {
-                return kb.actionOrCommandId;
-            }
-        }
-        
-        return null;
+        return keyBindings.get(new KeyCombo(mod, key));
     }
     
     /**

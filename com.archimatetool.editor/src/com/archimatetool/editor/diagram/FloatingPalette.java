@@ -16,9 +16,11 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.ui.IEditorPart;
 
 import com.archimatetool.editor.ArchiPlugin;
 import com.archimatetool.editor.ui.IArchiImages;
+import com.archimatetool.editor.utils.PlatformUtils;
 import com.archimatetool.editor.utils.StringUtils;
 
 
@@ -28,9 +30,10 @@ import com.archimatetool.editor.utils.StringUtils;
  * 
  * @author Phillip Beauvoir
  */
+@SuppressWarnings("nls")
 public class FloatingPalette {
 
-    private IDiagramModelEditor fEditor;
+    private IEditorPart fEditorPart;
     private Shell fParentShell;
     private Shell fShell;
     private Composite fClient;
@@ -40,33 +43,43 @@ public class FloatingPalette {
      * State of the Palette
      */
     public static class PaletteState {
-        public Rectangle bounds = new Rectangle(600, 150, 180, 750);
+        public Rectangle bounds = new Rectangle(100, 100, 230, 600);
         public boolean isOpen = true;
         public boolean isTranslucent = true;
     }
     
     private PaletteState fPaletteState = new PaletteState();
     
-    public FloatingPalette(IDiagramModelEditor editor, Shell parentShell) {
-        fEditor = editor;
+    public FloatingPalette(IEditorPart editorPart, Shell parentShell) {
+        fEditorPart = editorPart;
         fParentShell = parentShell;
-        loadState(); // Need to do this now in order to get state
+        loadState(); // Load this here so that isOpen state is known
     }
     
     public void open() {
-        loadState(); // Need to do this now in order to get bounds
+        loadState(); // Load again here for bounds
 
         if(fShell == null || fShell.isDisposed()) {
             createShell();
         }
         
-        fShell.open();
-        fPaletteState.isOpen = true;
+        // Wayland requires the shell to be mapped before bounds can be applied
+        // Also, Wayland will not restore x,y position
+        if(PlatformUtils.isLinuxWayland()) {
+            fShell.open();
+            setBounds();
+        }
+        else {
+            setBounds();
+            fShell.open();
+        }
+        
+        fPaletteState.isOpen = true; // Set this true
     }
     
     public void close() {
         if(fShell != null && !fShell.isDisposed()) {
-            saveState(fShell); // Don't call this in DisposeListener as on Linux getBounds() returns bogus info
+            saveState(); // Don't call this in DisposeListener as on Linux getBounds() returns bogus info
             fShell.dispose();
         }
     }
@@ -81,9 +94,6 @@ public class FloatingPalette {
         if(fPaletteState.isTranslucent) {
             fShell.setAlpha(210);
         }
-        
-        checkSafeBounds(fParentShell);
-        fShell.setBounds(fPaletteState.bounds);
         
         fShell.setImage(IArchiImages.ImageFactory.getImage(IArchiImages.ICON_APP));
         fShell.setText(Messages.FloatingPalette_0);
@@ -107,7 +117,7 @@ public class FloatingPalette {
             @Override
             public void handleEvent(Event event) {
                 fPaletteState.isOpen = false;
-                saveState(fShell); // Don't call this in DisposeListener as on Linux getBounds() returns bogus info
+                saveState(); // Don't call this in DisposeListener as on Linux getBounds() returns bogus info
             }
         });
         
@@ -118,52 +128,71 @@ public class FloatingPalette {
         GridData gd = new GridData(SWT.FILL, SWT.FILL, true, true);
         fClient.setLayoutData(gd);
         
-        fPalettePage = fEditor.getAdapter(PalettePage.class);
+        fPalettePage = fEditorPart.getAdapter(PalettePage.class);
         fPalettePage.createControl(fClient);
     }
     
     /**
-     * Ensure the bounds of the palette are reasonable
+     * Set bounds and ensure they are reasonable and within current monitor's shell bounds
      */
-    private void checkSafeBounds(Shell parent) {
-        Rectangle parentBounds = parent.getBounds();
+    private void setBounds() {
+        Rectangle parentBounds = fParentShell.getBounds();
         Rectangle paletteBounds = fPaletteState.bounds;
         
-        if(paletteBounds.x >= parentBounds.x + parentBounds.width) {
-            paletteBounds.x = parentBounds.x + parentBounds.width - 150;
-        }
-        if(paletteBounds.y >= parentBounds.y + parentBounds.height) {
-            paletteBounds.y = parentBounds.y + parentBounds.height - 750;
-        }
-        if(paletteBounds.width > 800) {
-            paletteBounds.width = 150;
-        }
-        if(paletteBounds.height > 1500) {
-            paletteBounds.height = 750;
-        }
+        // Convert relative offsets back to screen coordinates
+        int x = parentBounds.x + paletteBounds.x;
+        int y = parentBounds.y + paletteBounds.y;
+        int width = paletteBounds.width;
+        int height = paletteBounds.height;
+
+        // Clamp in case the parent window was resized smaller
+        int maxX = Math.max(parentBounds.x, parentBounds.x + parentBounds.width - width);
+        int maxY = Math.max(parentBounds.y, parentBounds.y + parentBounds.height - height);
+
+        // Set x,y
+        paletteBounds.x = Math.max(parentBounds.x, Math.min(x, maxX));
+        paletteBounds.y = Math.max(parentBounds.y, Math.min(y, maxY));
+        
+        fShell.setBounds(paletteBounds);
     }
 
     public PaletteState getPaletteState() {
         return fPaletteState;
     }
 
-    private void saveState(Shell shell) {
-        Rectangle bounds = shell.getBounds();
-        String s = "" + bounds.x + "," + bounds.y + "," + bounds.width + "," + bounds.height + "," + fPaletteState.isOpen; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+    private void saveState() {
+        Rectangle parentBounds = fParentShell.getBounds();
+        Rectangle paletteBounds = fShell.getBounds();
+
+        // Store position relative to parent's top-left corner
+        int relativeX = paletteBounds.x - parentBounds.x;
+        int relativeY = paletteBounds.y - parentBounds.y;
+        
+        String s = String.join(",",
+                String.valueOf(relativeX),
+                String.valueOf(relativeY),
+                String.valueOf(paletteBounds.width),
+                String.valueOf(paletteBounds.height),
+                String.valueOf(fPaletteState.isOpen));
+        
         ArchiPlugin.getInstance().getPreferenceStore().setValue("pallete_floater_state", s); //$NON-NLS-1$
     }
     
     private void loadState() {
         String s = ArchiPlugin.getInstance().getPreferenceStore().getString("pallete_floater_state"); //$NON-NLS-1$
+        
         if(StringUtils.isSet(s)) {
             try {
-                String[] bits = s.split(","); //$NON-NLS-1$
-                if(bits.length == 5) {
-                    fPaletteState.bounds.x = Integer.valueOf(bits[0]);
-                    fPaletteState.bounds.y = Integer.valueOf(bits[1]);
-                    fPaletteState.bounds.width = Integer.valueOf(bits[2]);
-                    fPaletteState.bounds.height = Integer.valueOf(bits[3]);
+                String[] bits = s.split(",");
+                if(bits.length >= 5) {
+                    fPaletteState.bounds = new Rectangle(Integer.valueOf(bits[0]),
+                                                         Integer.valueOf(bits[1]),
+                                                         Integer.valueOf(bits[2]),
+                                                         Integer.valueOf(bits[3]));
                     fPaletteState.isOpen = Boolean.parseBoolean(bits[4]);
+                }
+                if(bits.length >= 6) {
+                    fPaletteState.isTranslucent = Boolean.parseBoolean(bits[5]);
                 }
             }
             catch(Exception ex) {
