@@ -145,7 +145,6 @@ import com.archimatetool.editor.ui.findreplace.IFindReplaceProvider;
 import com.archimatetool.editor.ui.services.ComponentSelectionManager;
 import com.archimatetool.editor.ui.services.EditorManager;
 import com.archimatetool.editor.ui.textrender.TextRenderer;
-import com.archimatetool.editor.utils.PlatformUtils;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IArchimatePackage;
 import com.archimatetool.model.IDiagramModel;
@@ -999,10 +998,8 @@ implements IDiagramModelEditor, IContextProvider, ITabbedPropertySheetPageContri
         getUpdateStackActions().add(action.getId());
 
         // Full Screen
-        if(!PlatformUtils.isMac()) {
-            action = new FullScreenAction(this);
-            registry.registerAction(action);
-        }
+        action = new FullScreenAction(this);
+        registry.registerAction(action);
         
         // Select Element in Tree
         action = new SelectElementInTreeAction(this);

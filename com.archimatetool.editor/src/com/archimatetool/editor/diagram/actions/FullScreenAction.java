@@ -211,6 +211,11 @@ public class FullScreenAction extends WorkbenchPartAction {
         fGraphicalViewer.getEditDomain().setPaletteViewer(fOldPaletteViewer);
         fGraphicalViewer.getControl().setParent(fOldParent);
         fOldParent.layout();
+        
+        // This is needed for Mac
+        if(PlatformUtils.isMac()) {
+            fNewShell.setFullScreen(false);
+        }
 
         dispose(); // Do this last
     }

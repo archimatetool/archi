@@ -60,7 +60,6 @@ import com.archimatetool.editor.diagram.actions.TextPositionAction.TextPositionA
 import com.archimatetool.editor.diagram.actions.ZoomNormalAction;
 import com.archimatetool.editor.ui.IArchiImages;
 import com.archimatetool.editor.ui.components.GlobalActionDisablementHandler;
-import com.archimatetool.editor.utils.PlatformUtils;
 
 
 
@@ -180,11 +179,9 @@ extends ActionBarContributor {
                 ConnectionRouterAction.CONNECTION_ROUTER_MANHATTAN, IAction.AS_RADIO_BUTTON));
         
         // Full Screen
-        if(!PlatformUtils.isMac()) {
-            retargetAction = new RetargetAction(FullScreenAction.ID, FullScreenAction.TEXT);
-            retargetAction.setActionDefinitionId(FullScreenAction.ID);
-            addRetargetAction(retargetAction);
-        }
+        retargetAction = new RetargetAction(FullScreenAction.ID, FullScreenAction.TEXT);
+        retargetAction.setActionDefinitionId(FullScreenAction.ID);
+        addRetargetAction(retargetAction);
         
         // Border Color
         addRetargetAction(new RetargetAction(BorderColorAction.ID, BorderColorAction.TEXT));
@@ -291,10 +288,7 @@ extends ActionBarContributor {
         connectionMenu.add(getAction(ConnectionRouterAction.BendPointConnectionRouterAction.ID));
         connectionMenu.add(getAction(ConnectionRouterAction.ManhattanConnectionRouterAction.ID));
         viewMenu.appendToGroup(GROUP_VIEW, new Separator(GROUP_CONNECTIONS_END));
-        
-        if(!PlatformUtils.isMac()) {
-            viewMenu.insertAfter(GROUP_CONNECTIONS_END, getAction(FullScreenAction.ID));
-        }
+        viewMenu.insertAfter(GROUP_CONNECTIONS_END, getAction(FullScreenAction.ID));
         
         return viewMenu;
     }
