@@ -151,7 +151,7 @@ public class DiagramImageFactory implements AutoCloseable {
     }
 
     /**
-     * @param graphicalViewer The GraphicalViewer to create the image from
+     * @param graphicalViewer The GraphicalViewer to create the image from. It's up to the caller to dispose the GraphicalViewer.
      * @param scale The scale to use. 1 is full size. Max of 4 is allowed.
      * @param margin amount of white space margin to apply around the image
      * @return A Scaled Image from the given GraphicalViewer trimming off whitespace
@@ -178,8 +178,18 @@ public class DiagramImageFactory implements AutoCloseable {
      * Create a DiagramImageInfo from the IDiagramModel
      */
     public DiagramImageInfo createDiagramImageInfo(IDiagramModel model, double scale, int margin, Option... options) {
-        GraphicalViewer viewer = createViewer(model, options);
-        return createDiagramImageInfo(viewer, scale, margin, options);
+        GraphicalViewer graphicalViewer = createViewer(model, options);
+        try {
+            return createDiagramImageInfo(graphicalViewer, scale, margin, options);
+        }
+        finally {
+            // Because we are using one parent Shell we have to dispose of the graphicalViewer's control.
+            // This will in turn dispose of all Draw2d figures.
+            // This is important when creating many images otherwise resources will be depleted.
+            if(graphicalViewer.getControl() != null) {
+                graphicalViewer.getControl().dispose();
+            }
+        }
     }
     
     /**
