@@ -171,7 +171,11 @@ implements IDiagramModelEditor, IContextProvider, ITabbedPropertySheetPageContri
     protected static class DiagramRootEditPart extends ScalableFreeformRootEditPart {
         @Override
         protected GridLayer createGridLayer() {
-            return new HierarchicalGridLayer();
+            HierarchicalGridLayer gridLayer = new HierarchicalGridLayer();
+            // Increase grid alpha values as defaults are too light
+            gridLayer.setMajorAlpha(50);
+            gridLayer.setMinorAlpha(100);
+            return gridLayer;
         }
 
         @Override
