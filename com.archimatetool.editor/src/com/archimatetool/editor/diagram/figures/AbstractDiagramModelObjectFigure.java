@@ -218,8 +218,16 @@ implements IDiagramModelObjectFigure {
             offset = (float)Math.floor(offset);
         }
         
+        // GEF 3.30 made changes to clipping in NativeGraphics.checkSharedClipping() commit 6cbd125303f8801c8eeb83a29809d73b9008c982
+        // so we have to get the clip region and expand it by lineWidth and set it after calling graphics.translate(offset, offset)
+        Rectangle clipRect = graphics.getClip(Rectangle.SINGLETON);
+        clipRect.expand(lineWidth, lineWidth);
+        
         // Translate graphics x,y by the offset (0.5 or 1.5)
         graphics.translate(offset, offset);
+        
+        // Now clip the rectangle with expanded bounds
+        graphics.clipRect(clipRect);
         
         // Set this to true for erase()
         translatedOffset = true;
