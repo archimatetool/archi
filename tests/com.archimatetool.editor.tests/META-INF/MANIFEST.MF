@@ -13,7 +13,7 @@ Import-Package: com.archimatetool.tests,
  org.junit.platform.suite.api;version="[1.10.0,2.0.0)",
  org.opentest4j;version="[1.3.0,2.0.0)"
 Bundle-Vendor: Archi
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Bundle-ClassPath: .
 Export-Package: com.archimatetool.testingtools
 Automatic-Module-Name: com.archimatetool.editor.tests

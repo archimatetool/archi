@@ -7,5 +7,5 @@ Fragment-Host: com.archimatetool.markdown
 Import-Package: org.junit.jupiter.api;version="[5.10.0,6.0.0)",
  org.junit.platform.suite.api;version="[1.10.0,2.0.0)"
 Bundle-Vendor: Archi
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Automatic-Module-Name: com.archimatetool.markdown.tests

@@ -9,5 +9,5 @@ Require-Bundle: com.archimatetool.commandline,
  com.archimatetool.jdom,
  org.opengroup.archimate.xmlexchange
 Bundle-ActivationPolicy: lazy
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Automatic-Module-Name: org.opengroup.archimate.xmlexchange.commandline

@@ -5,7 +5,7 @@ Bundle-SymbolicName: com.archimatetool.hammer.tests
 Bundle-Version: 5.12.1.qualifier
 Fragment-Host: com.archimatetool.hammer
 Bundle-Vendor: Archi
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Import-Package: com.archimatetool.testingtools,
  com.archimatetool.tests,
  org.junit.jupiter.api;version="[5.10.0,6.0.0)",

@@ -5,7 +5,7 @@ Bundle-SymbolicName: com.archimatetool.tests
 Bundle-Version: 5.12.1.qualifier
 Import-Package: org.junit.platform.suite.api;version="[1.10.0,2.0.0)"
 Bundle-Vendor: Archi
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Require-Bundle: com.archimatetool.canvas,
  com.archimatetool.commandline,
  com.archimatetool.csv,

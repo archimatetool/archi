@@ -5,7 +5,7 @@ Bundle-SymbolicName: com.archimatetool.modelimporter.tests
 Bundle-Version: 5.12.1.qualifier
 Fragment-Host: com.archimatetool.modelimporter
 Bundle-Vendor: Archi
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Eclipse-BundleShape: dir
 Automatic-Module-Name: com.archimatetool.modelimporter.tests
 Import-Package: com.archimatetool.testingtools,
