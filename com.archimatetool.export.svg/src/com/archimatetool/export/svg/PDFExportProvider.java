@@ -5,15 +5,20 @@
  */
 package com.archimatetool.export.svg;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 
 import org.apache.batik.transcoder.TranscoderException;
 import org.apache.batik.transcoder.TranscoderInput;
 import org.apache.batik.transcoder.TranscoderOutput;
+import org.apache.fop.configuration.Configuration;
+import org.apache.fop.configuration.ConfigurationException;
+import org.apache.fop.configuration.DefaultConfigurationBuilder;
 import org.apache.fop.svg.PDFTranscoder;
 import org.eclipse.draw2d.IFigure;
 import org.eclipse.jface.layout.GridDataFactory;
@@ -88,7 +93,7 @@ public class PDFExportProvider extends AbstractExportProvider implements IPrefer
     /**
      * Write the DOM element to file
      */
-    private void writeElementToFile(Element root, File file) throws IOException, TranscoderException {
+    private void writeElementToFile(Element root, File file) throws IOException, TranscoderException, ConfigurationException {
         // Make sure parent folder exists
         File parent = file.getParentFile();
         if(parent != null) {
@@ -100,6 +105,12 @@ public class PDFExportProvider extends AbstractExportProvider implements IPrefer
         
         // PDF Transcoder
         PDFTranscoder transcoder = new PDFTranscoder();
+        
+        // Create an in-memory FOP config that disables disk caching that creates a ~/.fop/fop-fonts.cache file
+        String fopConfigXml = "<fop version=\"1.0\"><use-cache>false</use-cache></fop>"; //$NON-NLS-1$
+        DefaultConfigurationBuilder builder = new DefaultConfigurationBuilder();
+        Configuration fopConfig = builder.build(new ByteArrayInputStream(fopConfigXml.getBytes(StandardCharsets.UTF_8)));
+        transcoder.configure(fopConfig);
         
         // Not needed in latest FOP
         // transcoder.addTranscodingHint(AbstractFOPTranscoder.KEY_AUTO_FONTS, false);
