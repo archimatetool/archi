@@ -186,12 +186,14 @@ implements IDiagramModelObjectFigure {
             return figureBounds;
         }
 
-        // If imageScale is set use that else use ancestor ScalableFigure
+        final int deviceZoom = DPIUtils.getDeviceZoom();
+        final boolean isWindowsHighDPI = PlatformUtils.isWindows() && deviceZoom > 100;
+        // Get scale. If imageScale is set use that else get scale from ancestor ScalableFigure
         final double scale = imageScale > 0 ? imageScale : FigureUtils.getFigureScale(this);
         final int lineWidth = getLineWidth();
         
         // If line width is 1 and scale is 1 don't use an offset on Mac/Linux or on Windows if device zoom == 100%
-        if(lineWidth == 1 && scale == 1 && !(PlatformUtils.isWindows() && DPIUtils.getDeviceZoom() > 100)) {
+        if(lineWidth == 1 && scale == 1 && !isWindowsHighDPI) {
             figureBounds.resize(-1, -1);
             return figureBounds;
         }
@@ -214,15 +216,17 @@ implements IDiagramModelObjectFigure {
         float offset = lineWidth / 2.0f;
         
         // If lineWidth is odd number like 3 and scale is 1 with device zoom == 100% round down offset so it's not fractional
-        if(scale == 1 && DPIUtils.getDeviceZoom() == 100) {
+        if(scale == 1 && deviceZoom == 100) {
             offset = (float)Math.floor(offset);
         }
         
-        // Translate graphics x,y by the offset (0.5 or 1.5)
-        graphics.translate(offset, offset);
-        
-        // Set this to true for erase()
-        translatedOffset = true;
+        if(offset > 0) {
+            // Translate graphics x,y by the offset (0.5 or 1.5)
+            graphics.translate(offset, offset);
+            
+            // Set this to true for erase()
+            translatedOffset = true;
+        }
         
         return figureBounds;
     }
