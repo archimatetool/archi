@@ -41,7 +41,7 @@ public class PasteAction extends ViewerAction {
         /**
          * Update Paste Action if clipboard contents has changed
          */
-        LocalClipboard.getDefault().addListener((clipboardContents) -> {
+        LocalClipboard.getDefault().addListener(_ -> {
             update();
         });
     }

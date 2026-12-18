@@ -79,7 +79,7 @@ public class HintContentSection extends AbstractECorePropertySection {
         text.setMessage(Messages.HintContentSection_2);
         fTextTitleControl = new PropertySectionTextControl(text, ICanvasPackage.Literals.HINT_PROVIDER__HINT_TITLE);
         
-        fTextTitleControl.setOnTextChanged((oldText, newText) -> {
+        fTextTitleControl.setOnTextChanged((_, newText) -> {
             if(getEObjects() != null) {
                 CompoundCommand result = new CompoundCommand();
 
@@ -103,7 +103,7 @@ public class HintContentSection extends AbstractECorePropertySection {
         styledTextControl.setMessage(Messages.HintContentSection_5);
         fTextContentControl = new PropertySectionTextControl(styledTextControl.getControl(), ICanvasPackage.Literals.HINT_PROVIDER__HINT_CONTENT);
         
-        fTextContentControl.setOnTextChanged((oldText, newText) -> {
+        fTextContentControl.setOnTextChanged((_, newText) -> {
             if(getEObjects() != null) {
                 CompoundCommand result = new CompoundCommand();
 

@@ -64,7 +64,7 @@ public class ColumnSelector {
         
         // Add a column selection listener for each column
         for(GridColumn column : grid.getColumns()) {
-            column.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+            column.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
                 int columnIndex = grid.indexOf(column);
                 
                 // Shift key down

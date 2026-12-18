@@ -95,13 +95,13 @@ public class LegendSection extends AbstractECorePropertySection {
 
         buttonDisplayElements = getWidgetFactory().createButton(conceptsGroup, null, SWT.CHECK);
         buttonDisplayElements.setText(Messages.LegendSection_3);
-        buttonDisplayElements.addSelectionListener(widgetSelectedAdapter(event -> {
+        buttonDisplayElements.addSelectionListener(widgetSelectedAdapter(_ -> {
             doCommand(Messages.LegendSection_4);
         }));
         
         buttonDisplayRelations = getWidgetFactory().createButton(conceptsGroup, null, SWT.CHECK);
         buttonDisplayRelations.setText(Messages.LegendSection_5);
-        buttonDisplayRelations.addSelectionListener(widgetSelectedAdapter(event -> {
+        buttonDisplayRelations.addSelectionListener(widgetSelectedAdapter(_ -> {
             doCommand(Messages.LegendSection_6);
         }));
         
@@ -112,13 +112,13 @@ public class LegendSection extends AbstractECorePropertySection {
 
         buttonDisplaySpecializationElements = getWidgetFactory().createButton(specializationsGroup, null, SWT.CHECK);
         buttonDisplaySpecializationElements.setText(Messages.LegendSection_3);
-        buttonDisplaySpecializationElements.addSelectionListener(widgetSelectedAdapter(event -> {
+        buttonDisplaySpecializationElements.addSelectionListener(widgetSelectedAdapter(_ -> {
             doCommand(Messages.LegendSection_4);
         }));
         
         buttonDisplaySpecializationRelations = getWidgetFactory().createButton(specializationsGroup, null, SWT.CHECK);
         buttonDisplaySpecializationRelations.setText(Messages.LegendSection_5);
-        buttonDisplaySpecializationRelations.addSelectionListener(widgetSelectedAdapter(event -> {
+        buttonDisplaySpecializationRelations.addSelectionListener(widgetSelectedAdapter(_ -> {
             doCommand(Messages.LegendSection_6);
         }));
         
@@ -126,7 +126,7 @@ public class LegendSection extends AbstractECorePropertySection {
         comboSortMethod = new Combo(parent, SWT.READ_ONLY | SWT.BORDER);
         comboSortMethod.setItems(comboSortOptions);
         getWidgetFactory().adapt(comboSortMethod, true, true);
-        comboSortMethod.addSelectionListener(widgetSelectedAdapter(event -> {
+        comboSortMethod.addSelectionListener(widgetSelectedAdapter(_ -> {
             doCommand(Messages.LegendSection_18);
         }));
         
@@ -134,7 +134,7 @@ public class LegendSection extends AbstractECorePropertySection {
         comboColorScheme = new Combo(parent, SWT.READ_ONLY | SWT.BORDER);
         comboColorScheme.setItems(comboColorOptions);
         getWidgetFactory().adapt(comboColorScheme, true, true);
-        comboColorScheme.addSelectionListener(widgetSelectedAdapter(event -> {
+        comboColorScheme.addSelectionListener(widgetSelectedAdapter(_ -> {
             doCommand(Messages.LegendSection_11);
         }));
         

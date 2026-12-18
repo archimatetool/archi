@@ -204,7 +204,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
         layout.marginWidth = layout.marginHeight = 0;
         client.setLayout(layout);
         
-        client.addDisposeListener(event -> {
+        client.addDisposeListener(_ -> {
             disposeLabelFont();
         });
         
@@ -217,7 +217,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
             fScaleFontsButton.setLayoutData(GridDataFactory.defaultsFor(fScaleFontsButton).span(2, 1).create());
             
             // When the button is selected update the default font if it is the current font
-            fScaleFontsButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+            fScaleFontsButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
                 FontInfo fontInfo = getFontInfo(DEFAULT_VIEW_FONT);
                 
                 // If the current font data equals the system default font data reset it

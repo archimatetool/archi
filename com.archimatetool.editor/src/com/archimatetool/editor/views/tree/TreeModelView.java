@@ -152,12 +152,12 @@ implements ITreeModelView, IUIRequestListener {
         fDrillDownAdapter = new DrillDownAdapter(fTreeViewer);
         
         // Listen to Double-click and press Return Action
-        fTreeViewer.addDoubleClickListener(event -> {
+        fTreeViewer.addDoubleClickListener(_ -> {
             handleOpenAction();
         });
         
         // Tree selection listener
-        fTreeViewer.addSelectionChangedListener(event -> {
+        fTreeViewer.addSelectionChangedListener(_ -> {
             // Update actions
             updateActions();
         });

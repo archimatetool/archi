@@ -56,7 +56,7 @@ class LineStyleComposite {
         button = section.getWidgetFactory().createButton(parent, null, SWT.PUSH);
         button.setLayoutData(GridDataFactory.swtDefaults().hint(50, SWT.DEFAULT).create()); // a bit more width
         
-        button.addSelectionListener(widgetSelectedAdapter(event -> {
+        button.addSelectionListener(widgetSelectedAdapter(_ -> {
             MenuManager menuManager = new MenuManager();
             
             menuManager.add(createAction(Messages.LineStyleComposite_1, IDiagramModelObject.LINE_STYLE_SOLID, IArchiImages.ImageFactory.getImageDescriptor(IArchiImages.LINE_SOLID)));

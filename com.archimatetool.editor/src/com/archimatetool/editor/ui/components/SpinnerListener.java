@@ -36,7 +36,7 @@ public abstract class SpinnerListener {
         spinner.addListener(SWT.FocusOut, listener); // Focus out to complete
         spinner.addListener(SWT.DefaultSelection, listener); // Press return
         
-        spinner.addDisposeListener(e -> {
+        spinner.addDisposeListener(_ -> {
             if(spinner != null && !spinner.isDisposed()) {
                 spinner.removeListener(SWT.MouseUp, listener);
                 spinner.removeListener(SWT.FocusOut, listener);

@@ -72,7 +72,7 @@ public class ArchimateModelTests {
     public void removeModelContentListener() {
         assertFalse(model.removeModelContentListener(null));
         
-        IModelContentListener listener = (notification) ->  {};
+        IModelContentListener listener = _ ->  {};
         
         assertFalse(model.removeModelContentListener(listener));
         

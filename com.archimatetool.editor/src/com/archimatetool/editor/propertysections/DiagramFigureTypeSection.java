@@ -163,7 +163,7 @@ public class DiagramFigureTypeSection extends AbstractECorePropertySection {
                 }
             });
             
-            addListener(SWT.MouseDown, e -> {
+            addListener(SWT.MouseDown, _ -> {
                 CompoundCommand result = new CompoundCommand();
 
                 for(EObject eObject : getEObjects()) {

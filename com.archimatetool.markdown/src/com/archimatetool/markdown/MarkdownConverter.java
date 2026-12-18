@@ -236,7 +236,7 @@ public class MarkdownConverter {
      */
     private HtmlRenderer createHtmlRenderer(boolean useExternalLinks, boolean escapeHtml) {
         // Factory for custom AttributeProvider. Allows us to hook into Nodes and set attributes
-        AttributeProviderFactory attributeProviderFactory = context -> {
+        AttributeProviderFactory attributeProviderFactory = _ -> {
             return(node, tagName, attributes) -> {
                 // Add target=_blank to links in Markdown
                 if(node instanceof Link && "a".equalsIgnoreCase(tagName) && useExternalLinks) {

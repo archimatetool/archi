@@ -103,33 +103,33 @@ public class ZestViewerLabelProvider extends GraphLabelDecorator {
         conn.setAntialias(SWT.ON);
         
         switch(element) {
-            case ISpecializationRelationship rel -> {
+            case ISpecializationRelationship _ -> {
                 conn.setTargetDecoration(SpecializationConnectionFigure.createFigureTargetDecoration());
             }
-            case ICompositionRelationship rel -> {
+            case ICompositionRelationship _ -> {
                 conn.setSourceDecoration(CompositionConnectionFigure.createFigureSourceDecoration());
             }
-            case IAggregationRelationship rel -> {
+            case IAggregationRelationship _ -> {
                 conn.setSourceDecoration(AggregationConnectionFigure.createFigureSourceDecoration());
             }
-            case IAssignmentRelationship rel -> {
+            case IAssignmentRelationship _ -> {
                 conn.setSourceDecoration(AssignmentConnectionFigure.createFigureSourceDecoration());
                 conn.setTargetDecoration(AssignmentConnectionFigure.createFigureTargetDecoration());
             }
-            case IRealizationRelationship rel -> {
+            case IRealizationRelationship _ -> {
                 conn.setTargetDecoration(RealizationConnectionFigure.createFigureTargetDecoration());
                 connection.setLineStyle(SWT.LINE_CUSTOM);
                 conn.setLineDash(new float[] { 2 });
             }
-            case ITriggeringRelationship rel -> {
+            case ITriggeringRelationship _ -> {
                 conn.setTargetDecoration(TriggeringConnectionFigure.createFigureTargetDecoration());
             }
-            case IFlowRelationship rel -> {
+            case IFlowRelationship _ -> {
                 conn.setTargetDecoration(FlowConnectionFigure.createFigureTargetDecoration());
                 connection.setLineStyle(SWT.LINE_CUSTOM);
                 conn.setLineDash(new float[] { 6, 3 });
             }
-            case IServingRelationship rel -> {
+            case IServingRelationship _ -> {
                 conn.setTargetDecoration(ServingConnectionFigure.createFigureTargetDecoration());
             }
             case IAccessRelationship rel -> {
@@ -154,7 +154,7 @@ public class ZestViewerLabelProvider extends GraphLabelDecorator {
                 connection.setLineStyle(SWT.LINE_CUSTOM);
                 conn.setLineDash(new float[] { 2 });
             }
-            case IInfluenceRelationship rel -> {
+            case IInfluenceRelationship _ -> {
                 conn.setTargetDecoration(InfluenceConnectionFigure.createFigureTargetDecoration());
                 connection.setLineStyle(SWT.LINE_CUSTOM);
                 conn.setLineDash(new float[] { 6, 3 });

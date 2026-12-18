@@ -219,7 +219,7 @@ public abstract class NewModelFromTemplateWizardPage extends WizardPage {
         scale.setIncrement(8);
         scale.setPageIncrement(64);
         scale.setSelection(DEFAULT_GALLERY_ITEM_SIZE);
-        scale.addSelectionListener(widgetSelectedAdapter(event -> {
+        scale.addSelectionListener(widgetSelectedAdapter(_ -> {
             int inc = scale.getSelection();
             groupRenderer.setItemSize(inc, inc);
         }));

@@ -140,7 +140,7 @@ implements IZestView, ISelectionListener {
         });
         
         // Double-click
-        fGraphViewer.addDoubleClickListener(event -> {
+        fGraphViewer.addDoubleClickListener(_ -> {
             fDrillDownManager.goInto();
         });
 
@@ -453,7 +453,7 @@ implements IZestView, ISelectionListener {
         };
         
         // Enable/disable actions depending on zoom level
-        fGraphViewer.getGraphControl().getZoomManager().addZoomListener(e -> {
+        fGraphViewer.getGraphControl().getZoomManager().addZoomListener(_ -> {
             zoomInAction.setEnabled(fGraphViewer.getGraphControl().getZoomManager().canZoomIn());
             zoomOutAction.setEnabled(fGraphViewer.getGraphControl().getZoomManager().canZoomOut());
             zoomNormalAction.setEnabled(fGraphViewer.getGraphControl().getZoomManager().getZoom() != 1.0);

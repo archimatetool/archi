@@ -191,7 +191,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
             
             Button clearEdgeCacheButton = new Button(browserGroup, SWT.PUSH);
             clearEdgeCacheButton.setText(Messages.GeneralPreferencePage_28);
-            clearEdgeCacheButton.addSelectionListener(widgetSelectedAdapter(event -> {
+            clearEdgeCacheButton.addSelectionListener(widgetSelectedAdapter(_ -> {
                 Path path = null;
                 
                 // Check for later Eclipse support user data folder first

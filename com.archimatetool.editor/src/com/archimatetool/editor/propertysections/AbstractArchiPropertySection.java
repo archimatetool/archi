@@ -317,7 +317,7 @@ public abstract class AbstractArchiPropertySection extends AbstractPropertySecti
             control.addListener(type, listener);
         }
         
-        control.addDisposeListener((event)-> {
+        control.addDisposeListener(_ -> {
             for(int type : eventTypes) {
                 control.removeListener(type, listener);
             }

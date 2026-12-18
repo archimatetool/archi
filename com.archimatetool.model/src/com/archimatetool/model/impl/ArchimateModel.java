@@ -319,18 +319,18 @@ public class ArchimateModel extends EObjectImpl implements IArchimateModel {
         addDefaultFolders(); // Check they haven't been deleted
         
         return switch(object) {
-            case IStrategyElement e -> getFolder(FolderType.STRATEGY);
-            case IBusinessElement e -> getFolder(FolderType.BUSINESS);
-            case IApplicationElement e -> getFolder(FolderType.APPLICATION);
-            case ITechnologyElement e -> getFolder(FolderType.TECHNOLOGY);
-            case IPhysicalElement e -> getFolder(FolderType.TECHNOLOGY);
-            case IMotivationElement e -> getFolder(FolderType.MOTIVATION);
-            case IImplementationMigrationElement e -> getFolder(FolderType.IMPLEMENTATION_MIGRATION);
-            case IJunction e -> getFolder(FolderType.OTHER);
-            case ILocation e -> getFolder(FolderType.OTHER);
-            case IGrouping e -> getFolder(FolderType.OTHER);
-            case IArchimateRelationship e -> getFolder(FolderType.RELATIONS);
-            case IDiagramModel e -> getFolder(FolderType.DIAGRAMS);
+            case IStrategyElement _ -> getFolder(FolderType.STRATEGY);
+            case IBusinessElement _ -> getFolder(FolderType.BUSINESS);
+            case IApplicationElement _ -> getFolder(FolderType.APPLICATION);
+            case ITechnologyElement _ -> getFolder(FolderType.TECHNOLOGY);
+            case IPhysicalElement _ -> getFolder(FolderType.TECHNOLOGY);
+            case IMotivationElement _ -> getFolder(FolderType.MOTIVATION);
+            case IImplementationMigrationElement _ -> getFolder(FolderType.IMPLEMENTATION_MIGRATION);
+            case IJunction _ -> getFolder(FolderType.OTHER);
+            case ILocation _ -> getFolder(FolderType.OTHER);
+            case IGrouping _ -> getFolder(FolderType.OTHER);
+            case IArchimateRelationship _ -> getFolder(FolderType.RELATIONS);
+            case IDiagramModel _ -> getFolder(FolderType.DIAGRAMS);
             case null, default -> null;
         };
     }

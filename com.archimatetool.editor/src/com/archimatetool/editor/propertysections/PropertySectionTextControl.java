@@ -73,7 +73,7 @@ public class PropertySectionTextControl {
         // Listen for Enter (or Ctrl+Enter) keypress
         textControl.addListener(SWT.DefaultSelection, eventListener);
         
-        textControl.addDisposeListener(e -> {
+        textControl.addDisposeListener(_ -> {
             textControl.removeListener(SWT.FocusOut, eventListener);
             textControl.removeListener(SWT.DefaultSelection, eventListener);
             fDataElement = null;

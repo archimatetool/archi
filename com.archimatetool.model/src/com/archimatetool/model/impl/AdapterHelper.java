@@ -61,7 +61,7 @@ class AdapterHelper {
         
         // If adapterMap is not null and value is null remove key, else put it
         if(adapterMap != null) {
-            adapterMap.compute(key, (k, v) -> value);
+            adapterMap.compute(key, (_, _) -> value);
         }
         
         return adapterMap;

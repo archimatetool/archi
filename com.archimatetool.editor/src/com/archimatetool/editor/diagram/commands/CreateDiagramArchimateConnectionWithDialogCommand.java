@@ -199,8 +199,8 @@ public class CreateDiagramArchimateConnectionWithDialogCommand extends CreateDia
             tableViewer.getControl().setLayoutData(new GridData(GridData.FILL_BOTH));
             tableViewer.setInput(relations);
             
-            tableViewer.addSelectionChangedListener((e) -> selected = (IArchimateRelationship)((IStructuredSelection)tableViewer.getSelection()).getFirstElement());
-            tableViewer.addDoubleClickListener((e) -> okPressed());
+            tableViewer.addSelectionChangedListener(_ -> selected = (IArchimateRelationship)((IStructuredSelection)tableViewer.getSelection()).getFirstElement());
+            tableViewer.addDoubleClickListener(_ -> okPressed());
             
             tableViewer.setSelection(new StructuredSelection(relations.get(0)));
             

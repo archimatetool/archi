@@ -139,7 +139,7 @@ public class SketchEditorPalette extends AbstractPaletteRoot {
 
     private PaletteEntry createStickyEntry(int r, int g, int b) {
         ImageDescriptor id = ImageDescriptor.createFromImageDataProvider(zoom -> {
-            ImageGcDrawer gcDrawer = (gc, width, height) -> {
+            ImageGcDrawer gcDrawer = (gc, _, _) -> {
                 gc.setBackground(new Color(r, g, b));
                 gc.fillRectangle(0, 0, 15, 15);
                 gc.drawRectangle(0, 0, 15, 15);

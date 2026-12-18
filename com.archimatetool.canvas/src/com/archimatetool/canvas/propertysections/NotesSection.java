@@ -66,7 +66,7 @@ public class NotesSection extends AbstractECorePropertySection {
         styledTextControl.setMessage(Messages.NotesSection_2);
         fTextNotesControl = new PropertySectionTextControl(styledTextControl.getControl(), ICanvasPackage.Literals.NOTES_CONTENT__NOTES);
         
-        fTextNotesControl.setOnTextChanged((oldText, newText) -> {
+        fTextNotesControl.setOnTextChanged((_, newText) -> {
             if(getEObjects() != null) {
                 CompoundCommand result = new CompoundCommand();
 

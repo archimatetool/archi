@@ -167,7 +167,7 @@ public class SVGExportProvider extends AbstractExportProvider implements IPrefer
         fSetViewboxButton.setText(Messages.SVGExportProvider_0);
         GridDataFactory.create(GridData.FILL_HORIZONTAL).span(numColumns, 1).applyTo(fSetViewboxButton);
         
-        fSetViewboxButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        fSetViewboxButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             updateControls();
         }));
         

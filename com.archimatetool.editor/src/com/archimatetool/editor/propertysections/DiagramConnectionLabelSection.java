@@ -66,7 +66,7 @@ public class DiagramConnectionLabelSection extends AbstractECorePropertySection 
         
         fButtonDisplayName = getWidgetFactory().createButton(parent, null, SWT.CHECK);
         
-        fButtonDisplayName.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        fButtonDisplayName.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             CompoundCommand result = new CompoundCommand();
 
             for(EObject connection : getEObjects()) {

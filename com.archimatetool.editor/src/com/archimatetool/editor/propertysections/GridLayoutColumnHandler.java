@@ -55,7 +55,7 @@ public class GridLayoutColumnHandler {
     private GridLayoutColumnHandler(Composite parent) {
         this.parent = parent;
         
-        parent.addDisposeListener(e -> {
+        parent.addDisposeListener(_ -> {
             ArchiPlugin.getInstance().getPreferenceStore().removePropertyChangeListener(listener);
             this.parent = null;
         });

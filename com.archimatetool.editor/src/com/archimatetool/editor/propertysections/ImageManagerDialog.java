@@ -261,7 +261,7 @@ public class ImageManagerDialog extends ExtendedTitleAreaDialog {
         // Dispose of the images here not in the main dispose() method because if the help system is showing then 
         // the TrayDialog is resized and this control is asked to relayout.
         // Also because Gallery does not dispose properly if virtual.
-        fGallery.addDisposeListener(event -> {
+        fGallery.addDisposeListener(_ -> {
             disposeImages();
             disposeItems(); // This is important!
             fModelImagePathInfos = null;
@@ -279,7 +279,7 @@ public class ImageManagerDialog extends ExtendedTitleAreaDialog {
         scale.setIncrement(8);
         scale.setPageIncrement(32);
         scale.setSelection(DEFAULT_GALLERY_ITEM_SIZE);
-        scale.addSelectionListener(widgetSelectedAdapter(event -> {
+        scale.addSelectionListener(widgetSelectedAdapter(_ -> {
             int inc = scale.getSelection();
             groupRenderer.setItemSize(inc, inc);
         }));
@@ -313,7 +313,7 @@ public class ImageManagerDialog extends ExtendedTitleAreaDialog {
      */
     private void updateGallery(IArchimateModel model) {
         // Set current Model Path Info
-        fSelectedModelPathInfo = model != null ? fModelImagePathInfos.computeIfAbsent(model, m -> new ModelImagePathInfo(model)) : null;
+        fSelectedModelPathInfo = model != null ? fModelImagePathInfos.computeIfAbsent(model, _ -> new ModelImagePathInfo(model)) : null;
 
         // Create one group (this will call SetData);
         fGallery.setItemCount(1);
@@ -349,7 +349,7 @@ public class ImageManagerDialog extends ExtendedTitleAreaDialog {
                 if(!item.getParent().isDisposed() && !item.isDisposed()) {
                     // Create image and cache it
                     // Prefix model id to the image path in case the image path is the same for a different image in another model
-                    Image thumbnail = fImageCache.computeIfAbsent(fSelectedModelPathInfo.getModel().getId() + imagepath, p -> {
+                    Image thumbnail = fImageCache.computeIfAbsent(fSelectedModelPathInfo.getModel().getId() + imagepath, _ -> {
                         try {
                             IArchiveManager archiveManager = (IArchiveManager)fSelectedModelPathInfo.getModel().getAdapter(IArchiveManager.class);
                             return archiveManager.createImage(imagepath);

@@ -33,7 +33,7 @@ public class CompositeMultiImageDescriptor extends CompositeImageDescriptor {
     protected void drawCompositeImage(int width, int height) {
         for(ImageDescriptor overlay : fOverlays) {
             if(overlay != null) {
-                drawImage(zoom -> overlay.getImageData(100), 0, 0); // Not sure how this works
+                drawImage(_ -> overlay.getImageData(100), 0, 0); // Not sure how this works
             }
         }
     }

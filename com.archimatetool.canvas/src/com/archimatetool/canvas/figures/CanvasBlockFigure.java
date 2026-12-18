@@ -105,7 +105,7 @@ public class CanvasBlockFigure extends AbstractContainerFigure implements ITextF
      * @return The Border Color to use or null for none
      */
     public Color getBorderColor() {
-        return getCachedValue("borderColor", key -> { //$NON-NLS-1$
+        return getCachedValue("borderColor", _ -> { //$NON-NLS-1$
             // Null is allowed
             return ColorFactory.get(getDiagramModelObject().getBorderColor());
         });

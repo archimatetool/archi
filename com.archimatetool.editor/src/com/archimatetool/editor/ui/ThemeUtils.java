@@ -381,7 +381,7 @@ public final class ThemeUtils {
 
         getThemeManager().addPropertyChangeListener(themeListener);
 
-        control.addDisposeListener(e -> {
+        control.addDisposeListener(_ -> {
             getThemeManager().removePropertyChangeListener(themeListener);
         });
     }

@@ -223,7 +223,7 @@ public final class FontFactory {
             return fontDataString;
         }
         
-        return scaledFonts.computeIfAbsent(fontDataString, key -> {
+        return scaledFonts.computeIfAbsent(fontDataString, _ -> {
             try {
                 FontData fd = new FontData(fontDataString);    // Create FontData
                 int newHeight = (fd.getHeight() * 96) / 72;    // New height is FontData height * 96 / DPI

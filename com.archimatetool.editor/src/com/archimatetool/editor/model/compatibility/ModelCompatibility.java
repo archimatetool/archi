@@ -87,13 +87,13 @@ public class ModelCompatibility {
     protected boolean isCatastrophicException(Diagnostic diagnostic) {
         return switch(diagnostic) {
             // Package not found - total disaster
-            case PackageNotFoundException ex -> true;
+            case PackageNotFoundException _ -> true;
             
             // Class not found that matches xml declaration - not good
-            case ClassNotFoundException ex -> true;
+            case ClassNotFoundException _ -> true;
             
             // Unresolved reference - not good
-            case UnresolvedReferenceException ex -> true;
+            case UnresolvedReferenceException _ -> true;
             
             // Other XMIException
             // Sax parse error - total disaster

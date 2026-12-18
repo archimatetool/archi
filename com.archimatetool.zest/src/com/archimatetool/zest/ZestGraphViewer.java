@@ -66,7 +66,7 @@ public class ZestGraphViewer extends GraphViewer {
         ArchiPlugin.getInstance().getPreferenceStore().addPropertyChangeListener(prefsListener);
         
         // Un-Preference listener
-        graph.addDisposeListener(e -> {
+        graph.addDisposeListener(_ -> {
             ArchiPlugin.getInstance().getPreferenceStore().removePropertyChangeListener(prefsListener);
         });
         

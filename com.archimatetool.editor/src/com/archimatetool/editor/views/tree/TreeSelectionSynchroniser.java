@@ -100,7 +100,7 @@ public class TreeSelectionSynchroniser implements ISelectionChangedListener {
         
         registerListeners();
         
-        fTreeViewer.getTree().addDisposeListener(e -> {
+        fTreeViewer.getTree().addDisposeListener(_ -> {
             unregisterListeners();
             
             // Ensure this stuff can be garbage collected

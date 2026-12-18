@@ -151,7 +151,7 @@ public class AboutDialog extends TrayDialog {
         fd.setHeight(fd.getHeight() - 1);
         Font smallFont = new Font(imageControl.getDisplay(), fd);
         
-        imageControl.addDisposeListener((e) -> {
+        imageControl.addDisposeListener(_ -> {
             smallFont.dispose();
         });
 

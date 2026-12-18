@@ -64,7 +64,7 @@ public class FigureIconFactory {
             
             @Override
             public ImageData getImageData(int zoom) {
-                ImageGcDrawer gcDrawer = (gc, width, height) -> {
+                ImageGcDrawer gcDrawer = (gc, _, _) -> {
                     gc.setBackground(transparentColor);
                     gc.fillRectangle(0, 0, 16, 16);
                     

@@ -50,7 +50,7 @@ class DiagramConnectionLabelPositionComposite {
         GridDataFactory.create(SWT.NONE).grab(true, false).applyTo(combo);
         combo.setItems(comboTextPositionItems);
         
-        combo.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        combo.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             CompoundCommand result = new CompoundCommand();
 
             for(EObject connection : section.getEObjects()) {

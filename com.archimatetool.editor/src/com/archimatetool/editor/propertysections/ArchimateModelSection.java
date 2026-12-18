@@ -83,7 +83,7 @@ public class ArchimateModelSection extends AbstractECorePropertySection {
             styledTextControl.setMessage(Messages.ArchimateModelSection_4);
             PropertySectionTextControl textControl = new PropertySectionTextControl(styledTextControl.getControl(), IArchimatePackage.Literals.ARCHIMATE_MODEL__PURPOSE);
             
-            textControl.setOnTextChanged((oldText, newText) -> {
+            textControl.setOnTextChanged((_, newText) -> {
                 if(getFirstSelectedObject() instanceof IArchimateModel model && isAlive(model)) {
                     Command cmd = new EObjectFeatureCommand(Messages.ArchimateModelSection_3, model,
                                                             IArchimatePackage.Literals.ARCHIMATE_MODEL__PURPOSE, newText);

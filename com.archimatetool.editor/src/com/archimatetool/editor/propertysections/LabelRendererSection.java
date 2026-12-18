@@ -71,7 +71,7 @@ public class LabelRendererSection extends AbstractECorePropertySection {
         styledTextControl.setMessage(Messages.LabelRendererSection_1);
         fTextRender = new PropertySectionTextControl(styledTextControl.getControl(), TextRenderer.FEATURE_NAME);
         
-        fTextRender.setOnTextChanged((oldText, newText) -> {
+        fTextRender.setOnTextChanged((_, newText) -> {
             if(getEObjects() != null) {
                 CompoundCommand result = new CompoundCommand();
                 

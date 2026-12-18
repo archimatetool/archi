@@ -207,7 +207,7 @@ implements IContextProvider, IHintsView, ISelectionListener, IComponentSelection
                 }
             }));
             
-            browser.addProgressListener(ProgressListener.completedAdapter(e -> {
+            browser.addProgressListener(ProgressListener.completedAdapter(_ -> {
                 // If this is a local URL and we're using dark theme apply dark css
                 if(browser.getJavascriptEnabled() && ThemeUtils.isDarkTheme() && isLocalURL(browser.getUrl())) {
                     browser.execute("document.body.classList.add('dark-mode');");

@@ -113,7 +113,7 @@ public class NewElementHandler extends AbstractHandler {
         dialog.setLayout(new FillLayout());
         dialog.addFocusListener(focusAdapter);
         
-        dialog.addDisposeListener(e -> {
+        dialog.addDisposeListener(_ -> {
             diagramEditor = null;
             dialog = null;
             text = null;
@@ -139,7 +139,7 @@ public class NewElementHandler extends AbstractHandler {
         Label labelSeparator = new Label(composite, SWT.HORIZONTAL);
         Image separatorBgImage = createSeparatorBgImage();
         labelSeparator.setBackgroundImage(separatorBgImage);
-        labelSeparator.addDisposeListener(e -> separatorBgImage.dispose());
+        labelSeparator.addDisposeListener(_ -> separatorBgImage.dispose());
         GridData gd_label = new GridData(SWT.FILL, SWT.CENTER, false, false, 1, 1);
         gd_label.heightHint = 1;
         labelSeparator.setLayoutData(gd_label);
@@ -159,7 +159,7 @@ public class NewElementHandler extends AbstractHandler {
         tableViewer.setContentProvider(ArrayContentProvider.getInstance());
         tableViewer.addFilter(getFilter());
         
-        tableViewer.addDoubleClickListener(e -> {
+        tableViewer.addDoubleClickListener(_ -> {
             Object object = tableViewer.getStructuredSelection().getFirstElement();
             if(object != null) {
                 createNewElement(editor, object);
@@ -307,7 +307,7 @@ public class NewElementHandler extends AbstractHandler {
         return dialog.getDisplay().getSystemColor(SWT.COLOR_LIST_BACKGROUND);
     }
     
-    private final FocusListener focusAdapter = FocusListener.focusLostAdapter(e -> {
+    private final FocusListener focusAdapter = FocusListener.focusLostAdapter(_ -> {
         PlatformUI.getWorkbench().getDisplay().asyncExec(() -> {
             // once event completes, if dialog still open...
             if(dialog == null || dialog.isDisposed()) {
@@ -411,7 +411,7 @@ public class NewElementHandler extends AbstractHandler {
     }
     
     private void addModifyListener(Text text) {
-        text.addModifyListener(e -> {
+        text.addModifyListener(_ -> {
             setMatcherString(text.getText());
             tableViewer.refresh();
             table.setSelection(0);

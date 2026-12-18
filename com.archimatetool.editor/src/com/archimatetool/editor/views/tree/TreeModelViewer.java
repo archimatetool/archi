@@ -211,7 +211,7 @@ public class TreeModelViewer extends TreeViewer {
         }
         
         // Remove listener and clean up
-        getTree().addDisposeListener(e -> {
+        getTree().addDisposeListener(_ -> {
             if(ThemeUtils.getThemeManager() != null) {
                 ThemeUtils.getThemeManager().removePropertyChangeListener(propertyChangeListener);
             }
@@ -553,7 +553,7 @@ public class TreeModelViewer extends TreeViewer {
                 
                 // Use the image path and profile Id for key in case the same image path is used for a different image in another model
                 return imageCache.computeIfAbsent(profile.getId() + "/" + profile.getImagePath(), //$NON-NLS-1$
-                                                  key -> ArchiLabelProvider.INSTANCE.getImageDescriptorForSpecialization(profile).createImage());
+                                                  _ -> ArchiLabelProvider.INSTANCE.getImageDescriptorForSpecialization(profile).createImage());
             }
             
             return ArchiLabelProvider.INSTANCE.getImage(element);

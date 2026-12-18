@@ -160,7 +160,7 @@ public class FigureImagePreviewFactory {
      * Image quality is good when moving between monitors but text is clipped.
      */
     private static Image createImage(IArchimateElementUIProvider uiProvider, EClass eClass, int type) {
-        return new Image(Display.getDefault(), (gc, width, height) -> {
+        return new Image(Display.getDefault(), (gc, _, _) -> {
             SWTGraphics graphics = new SWTGraphics(gc);
             
             // Create a new figure on demand each time so we can call its dispose() method

@@ -69,7 +69,7 @@ public class MarkdownControl {
     public MarkdownControl(Composite parent, AbstractECorePropertySection section) {
         this.section = section;
         
-        parent.addDisposeListener(e -> {
+        parent.addDisposeListener(_ -> {
             dispose();
         });
         
@@ -202,7 +202,7 @@ public class MarkdownControl {
                 return browserErrorLabel;
             }
             
-            browser.addLocationListener(LocationListener.changedAdapter(event -> {
+            browser.addLocationListener(LocationListener.changedAdapter(_ -> {
                 if(isNavigating && isBrowserHome(browser.getUrl())) {
                     isNavigating = false;
                     updatePreview();

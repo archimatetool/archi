@@ -158,11 +158,11 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
             showErrorDialog(ex);
         }
         
-        fProxyUserNameTextField.addModifyListener(event -> {
+        fProxyUserNameTextField.addModifyListener(_ -> {
             proxyUserNameChanged = true;
         });
 
-        fProxyUserPasswordTextField.addModifyListener(event -> {
+        fProxyUserPasswordTextField.addModifyListener(_ -> {
             proxyPasswordChanged = true;
         });
         

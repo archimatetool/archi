@@ -262,12 +262,12 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
         GridDataFactory.create(GridData.FILL_BOTH).hint(SWT.DEFAULT, 200).applyTo(fTreeViewer.getTree());
         
         // Tree Double-click listener
-        fTreeViewer.addDoubleClickListener(event -> {
+        fTreeViewer.addDoubleClickListener(_ -> {
             editSelected();
         });
         
         // Tree Selection Changed Listener
-        fTreeViewer.addSelectionChangedListener(event -> { 
+        fTreeViewer.addSelectionChangedListener(_ -> { 
             fEditFillColorButton.setEnabled(isEditEnabled());
             fResetFillColorButton.setEnabled(isResetEnabled());
         });
@@ -380,7 +380,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
                     image = fImageRegistry.get(colorInfo.toString());
                     
                     if(image == null) {
-                        ImageGcDrawer gcDrawer = (gc, width, height) -> {
+                        ImageGcDrawer gcDrawer = (gc, _, _) -> {
                             gc.setBackground(colorInfo.getCurrentColor());
                             gc.fillRectangle(0, 0, 15, 15);
                             gc.drawRectangle(0, 0, 15, 15);
@@ -408,7 +408,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
         fEditFillColorButton.setText(Messages.ColoursPreferencePage_13);
         setButtonLayoutData(fEditFillColorButton);
         fEditFillColorButton.setEnabled(false);
-        fEditFillColorButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(event -> {
+        fEditFillColorButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             editSelected();
         }));
 
@@ -417,7 +417,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
         fResetFillColorButton.setText(Messages.ColoursPreferencePage_14);
         setButtonLayoutData(fResetFillColorButton);
         fResetFillColorButton.setEnabled(false);
-        fResetFillColorButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(event -> {
+        fResetFillColorButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             resetSelected();
         }));
         
@@ -426,7 +426,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
         importButton.setText(Messages.ColoursPreferencePage_15);
         setButtonLayoutData(importButton);
         importButton.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
-        importButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(event -> {
+        importButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             try {
                 importUserColors();
             }
@@ -439,7 +439,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
         Button exportButton = new Button(buttonClient, SWT.PUSH);
         exportButton.setText(Messages.ColoursPreferencePage_16);
         setButtonLayoutData(exportButton);
-        exportButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(event -> {
+        exportButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             try {
                 exportUserColors();
             }

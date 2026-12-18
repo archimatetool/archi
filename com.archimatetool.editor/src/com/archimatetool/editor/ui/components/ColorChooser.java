@@ -103,7 +103,7 @@ public class ColorChooser extends EventManager {
             }
         });
         
-        fColorButton.addDisposeListener((e) -> {
+        fColorButton.addDisposeListener(_ -> {
             if(fColorButton.getImage() != null) {
                 fColorButton.getImage().dispose();
             }

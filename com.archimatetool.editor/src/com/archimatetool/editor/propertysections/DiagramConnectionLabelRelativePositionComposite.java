@@ -72,7 +72,7 @@ class DiagramConnectionLabelRelativePositionComposite {
             combo.add(pos.text());
         }
         
-        combo.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        combo.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             CompoundCommand result = new CompoundCommand();
 
             for(EObject connection : section.getEObjects()) {

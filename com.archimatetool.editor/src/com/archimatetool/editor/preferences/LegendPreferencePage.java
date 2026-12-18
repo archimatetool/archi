@@ -234,7 +234,7 @@ implements IWorkbenchPreferencePage, IPreferenceConstants {
         comboColorScheme.select(getPreferenceStore().getDefaultInt(LEGEND_COLORS_DEFAULT));
         rowsSpinner.setSelection(getPreferenceStore().getDefaultInt(LEGEND_ROWS_PER_COLUMN_DEFAULT));
         
-        cache.replaceAll((key, value) -> ""); //$NON-NLS-1$
+        cache.replaceAll((_, _) -> ""); //$NON-NLS-1$
         tableViewer.refresh();
         
         super.performDefaults();

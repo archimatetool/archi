@@ -223,7 +223,7 @@ public class TemplateManagerDialog extends ExtendedTitleAreaDialog {
         fNameTextField.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
         fNameTextField.setEnabled(false);
 
-        fNameTextField.addModifyListener(e -> {
+        fNameTextField.addModifyListener(_ -> {
             String text = fNameTextField.getText();
             if(fIsSettingFields || !StringUtils.isSet(text)) {
                 return;
@@ -252,7 +252,7 @@ public class TemplateManagerDialog extends ExtendedTitleAreaDialog {
         gd = new GridData(GridData.FILL_BOTH);
         gd.heightHint = 100;
         fDescriptionTextField.setLayoutData(gd);
-        fDescriptionTextField.addModifyListener(e -> {
+        fDescriptionTextField.addModifyListener(_ -> {
             String text = fDescriptionTextField.getText();
             if(fIsSettingFields || !StringUtils.isSet(text)) {
                 return;

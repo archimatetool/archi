@@ -264,7 +264,7 @@ public class ProfilesManagerDialog extends ExtendedTitleAreaDialog {
         fTableViewer.getTable().setSortColumn(columnName.getColumn());
         fTableViewer.getTable().setSortDirection(SWT.UP);
         
-        columnName.getColumn().addListener(SWT.Selection, event -> {
+        columnName.getColumn().addListener(SWT.Selection, _ -> {
             sortProfiles();
             fTableViewer.refresh();
         });
@@ -445,7 +445,7 @@ public class ProfilesManagerDialog extends ExtendedTitleAreaDialog {
             }
         });
         
-        fImagePreview.addDisposeListener((e) -> {
+        fImagePreview.addDisposeListener(_ -> {
             disposePreviewImage();
         });
     }

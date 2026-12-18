@@ -155,7 +155,7 @@ public class SearchWidget extends Composite {
         createSearchTextWidget();
         
         // Save preferences here as dispose() is not called when parent is disposed()
-        addDisposeListener(e -> {
+        addDisposeListener(_ -> {
             savePreferences();
         });
     }
@@ -178,7 +178,7 @@ public class SearchWidget extends Composite {
         
         // Use auto search
         if(ArchiPlugin.getInstance().getPreferenceStore().getBoolean(IPreferenceConstants.TREE_SEARCH_AUTO)) {
-            fSearchText.addModifyListener(event -> {
+            fSearchText.addModifyListener(_ -> {
                 // If we have a timer cancel it
                 if(fKeyDelayTimer != null) {
                     fKeyDelayTimer.cancel();
@@ -197,7 +197,7 @@ public class SearchWidget extends Composite {
         }
         // Search on Return key press
         else {
-            fSearchText.addListener(SWT.DefaultSelection, event -> {
+            fSearchText.addListener(SWT.DefaultSelection, _ -> {
                 updateSearch();
             });
         }

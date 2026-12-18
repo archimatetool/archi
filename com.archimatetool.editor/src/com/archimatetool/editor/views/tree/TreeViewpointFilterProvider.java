@@ -93,7 +93,7 @@ public class TreeViewpointFilterProvider {
         window.getPartService().addPartListener(partListener);
         
         // Dispose and clean up
-        treeViewer.getControl().addDisposeListener(event -> {
+        treeViewer.getControl().addDisposeListener(_ -> {
             window.getPartService().removePartListener(partListener);
 
             activeDiagramModel = null;

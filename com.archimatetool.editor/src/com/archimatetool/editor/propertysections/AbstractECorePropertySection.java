@@ -247,7 +247,7 @@ public abstract class AbstractECorePropertySection extends AbstractArchiProperty
         textControl.setMessage(hint);
         PropertySectionTextControl textName = new PropertySectionTextControl(textControl, IArchimatePackage.Literals.NAMEABLE__NAME);
         
-        textName.setOnTextChanged((oldText, newText) -> {
+        textName.setOnTextChanged((_, newText) -> {
             if(getEObjects() != null) {
                 CompoundCommand result = new NonNotifyingCompoundCommand(Messages.AbstractECorePropertySection_1);
 
@@ -306,7 +306,7 @@ public abstract class AbstractECorePropertySection extends AbstractArchiProperty
     protected PropertySectionTextControl createDocumentationPropertySectionTextControl(StyledText styledText) {
         PropertySectionTextControl textControl = new PropertySectionTextControl(styledText, IArchimatePackage.Literals.DOCUMENTABLE__DOCUMENTATION);
         
-        textControl.setOnTextChanged((oldText, newText) -> {
+        textControl.setOnTextChanged((_, newText) -> {
             if(getEObjects() != null) {
                 CompoundCommand result = new CompoundCommand(Messages.AbstractECorePropertySection_3);
 

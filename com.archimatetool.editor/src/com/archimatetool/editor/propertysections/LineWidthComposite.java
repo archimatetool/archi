@@ -52,7 +52,7 @@ class LineWidthComposite {
         section.getWidgetFactory().adapt(fComboLineWidth, true, true);
         fComboLineWidth.setItems(comboLineWidthItems);
         
-        fComboLineWidth.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        fComboLineWidth.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             CompoundCommand result = new CompoundCommand();
 
             for(EObject obj : section.getEObjects()) {

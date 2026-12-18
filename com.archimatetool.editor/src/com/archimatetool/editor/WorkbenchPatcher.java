@@ -173,7 +173,7 @@ public class WorkbenchPatcher {
             .collect(Collectors.toMap(
                 PartDescriptor::id,
                 Function.identity(),
-                (a, b) -> b
+                (_, b) -> b
             ));
     }
     

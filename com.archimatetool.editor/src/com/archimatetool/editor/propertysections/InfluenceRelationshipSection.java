@@ -68,7 +68,7 @@ public class InfluenceRelationshipSection extends AbstractECorePropertySection {
         text.setMessage(Messages.InfluenceRelationshipSection_2);
         fTextStrength = new PropertySectionTextControl(text, IArchimatePackage.Literals.INFLUENCE_RELATIONSHIP__STRENGTH);
         
-        fTextStrength.setOnTextChanged((oldText, newText) -> {
+        fTextStrength.setOnTextChanged((_, newText) -> {
             if(getEObjects() != null) {
                 CompoundCommand result = new CompoundCommand();
 

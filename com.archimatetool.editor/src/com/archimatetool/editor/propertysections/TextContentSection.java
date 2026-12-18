@@ -60,7 +60,7 @@ public class TextContentSection extends AbstractECorePropertySection {
         styledTextControl.setMessage(Messages.TextContentSection_2);
         fTextContentControl = new PropertySectionTextControl(styledTextControl.getControl(), IArchimatePackage.Literals.TEXT_CONTENT__CONTENT);
         
-        fTextContentControl.setOnTextChanged((oldText, newText) -> {
+        fTextContentControl.setOnTextChanged((_, newText) -> {
             if(getEObjects() != null) {
                 CompoundCommand result = new CompoundCommand();
                 

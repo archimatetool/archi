@@ -359,7 +359,7 @@ class LegendGraphics {
     private void drawSpecializationIcon(IProfile profile, Graphics graphics, int icon_x, int midY) {
         // Get cached image
         Image img = imageCache.computeIfAbsent(profile.getImagePath(),
-                key -> ArchiLabelProvider.INSTANCE.getImageDescriptorForSpecialization(profile).createImage());
+                _ -> ArchiLabelProvider.INSTANCE.getImageDescriptorForSpecialization(profile).createImage());
         
         // Draw image
         if(img != null) {

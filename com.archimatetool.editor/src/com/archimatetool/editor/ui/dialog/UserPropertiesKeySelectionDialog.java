@@ -147,7 +147,7 @@ public class UserPropertiesKeySelectionDialog extends ExtendedTitleAreaDialog {
         buttonSelectAll.setText(Messages.UserPropertiesKeySelectionDialog_3);
         gd = new GridData(GridData.FILL_HORIZONTAL);
         buttonSelectAll.setLayoutData(gd);
-        buttonSelectAll.addSelectionListener(SelectionListener.widgetSelectedAdapter(e ->  {
+        buttonSelectAll.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ ->  {
             tableViewer.setCheckedElements(keys.toArray());
         }));
 
@@ -155,7 +155,7 @@ public class UserPropertiesKeySelectionDialog extends ExtendedTitleAreaDialog {
         buttonDeselectAll.setText(Messages.UserPropertiesKeySelectionDialog_4);
         gd = new GridData(GridData.FILL_HORIZONTAL);
         buttonDeselectAll.setLayoutData(gd);
-        buttonDeselectAll.addSelectionListener(SelectionListener.widgetSelectedAdapter(e ->  {
+        buttonDeselectAll.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ ->  {
             tableViewer.setCheckedElements(new Object[] {});
         }));
     }
