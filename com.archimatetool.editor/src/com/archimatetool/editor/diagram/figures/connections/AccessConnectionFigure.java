@@ -49,9 +49,9 @@ public class AccessConnectionFigure extends AbstractArchimateConnectionFigure {
     }
     
     @Override
-    protected void setLineStyle() {
+    protected void setLineStyle(Graphics graphics) {
         setLineStyle(SWT.LINE_CUSTOM); // We have to explitly set this otherwise dashes/dots don't show
-        final float scale = FigureUtils.getLineDashScale(this);
+        final float scale = FigureUtils.getLineDashScale(graphics);
         setLineDash(new float[] { 2 * scale });
     }
     

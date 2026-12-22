@@ -31,7 +31,6 @@ import com.archimatetool.editor.ArchiPlugin;
 import com.archimatetool.editor.diagram.DiagramEditorFactoryExtensionHandler;
 import com.archimatetool.editor.diagram.IDiagramEditorFactory;
 import com.archimatetool.editor.diagram.editparts.ArchimateDiagramEditPartFactory;
-import com.archimatetool.editor.diagram.figures.AbstractDiagramModelObjectFigure;
 import com.archimatetool.editor.diagram.sketch.editparts.SketchEditPartFactory;
 import com.archimatetool.editor.preferences.IPreferenceConstants;
 import com.archimatetool.editor.ui.DPIUtils;
@@ -209,9 +208,6 @@ public class DiagramImageFactory implements AutoCloseable {
         // Get Figure Bounds
         Rectangle bounds = getFigureBounds(figure, scale, margin);
         
-        // Set the figure scale for AbstractDiagramModelObjectFigure children
-        setFigureScale(figure, scale);
-
         // Use Image Operation if preference or option is set
         if(doUpscale(options) && shell != null) {
             return new DiagramImageInfo(createImageUpscaled(shell, figure, scale, bounds), bounds);
@@ -271,18 +267,6 @@ public class DiagramImageFactory implements AutoCloseable {
         return op.run();
     }
 
-    /**
-     * For each AbstractDiagramModelObjectFigure child set imagescale to the scale value
-     * so that AbstractDiagramModelObjectFigure#applyLineWidthOffset can use it
-     */
-    protected void setFigureScale(IFigure figure, double scale) {
-        if(figure instanceof AbstractDiagramModelObjectFigure dmoFigure) {
-            dmoFigure.imageScale = scale;
-        }
-        
-        figure.getChildren().forEach(child -> setFigureScale(child, scale));
-    }
-    
     /**
      * @return The zoom level to use for Image.getImageData(int zoom) based on the Shell here.
      * If Shell is null delegate to DPIUtils.getDeviceZoom();

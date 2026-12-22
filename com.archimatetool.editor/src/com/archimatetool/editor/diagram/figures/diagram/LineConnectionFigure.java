@@ -73,17 +73,17 @@ public class LineConnectionFigure extends AbstractDiagramConnectionFigure {
     }
     
     @Override
-    protected void setLineStyle() {
+    protected void setLineStyle(Graphics graphics) {
         int connectionType = getModelConnection().getType();
         
         if((connectionType & IDiagramModelConnection.LINE_DASHED) != 0) {
             setLineStyle(SWT.LINE_CUSTOM);
-            final float scale = FigureUtils.getLineDashScale(this);
+            final float scale = FigureUtils.getLineDashScale(graphics);
             setLineDash(new float[] { 4 * scale });
         }
         else if((connectionType & IDiagramModelConnection.LINE_DOTTED) != 0) {
             setLineStyle(SWT.LINE_CUSTOM);
-            final float scale = FigureUtils.getLineDashScale(this);
+            final float scale = FigureUtils.getLineDashScale(graphics);
             setLineDash(new float[] { 1 * scale, 4 * scale });
         }
         else {

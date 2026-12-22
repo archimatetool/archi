@@ -17,7 +17,6 @@ import org.eclipse.swt.graphics.Path;
 import org.eclipse.swt.graphics.Pattern;
 import org.eclipse.swt.widgets.Display;
 
-import com.archimatetool.editor.ui.DPIUtils;
 import com.archimatetool.editor.utils.PlatformUtils;
 
 
@@ -54,15 +53,11 @@ public class FigureUtils {
      * 
      * This doesn't affect Mac, Linux or Windows with monitor scale > 100%.
      * 
-     * It will be 1 or less than 1 if figure scale is less than 1.
-     * @since 5.12.0
+     * It will be 1, or less than 1 if graphics absolute scale is less than 1.
+     * @since 5.13.0
      */
-    public static float getLineDashScale(IFigure figure) {
-        if(PlatformUtils.isWindows() && DPIUtils.getDeviceZoom() == 100) {
-            return (float)Math.min(getFigureScale(figure), 1.0);
-        }
-        
-        return 1;
+    public static float getLineDashScale(Graphics graphics) {
+        return PlatformUtils.isWindows() ? (float)Math.min(graphics.getAbsoluteScale(), 1.0) : 1;
     }
     
     /**

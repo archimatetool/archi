@@ -67,13 +67,6 @@ implements IDiagramModelObjectFigure {
     // Delegate to draw icon image
     private IconicDelegate iconicDelegate;
     
-    /**
-     * Scale used when exporting a figure to an image.
-     * This is not to be set or accessed by clients except DiagramUtils and this class.
-     * @noreference This field is not part of the public API.
-     */
-    public double imageScale;
-    
     protected AbstractDiagramModelObjectFigure() {
     }
     
@@ -188,8 +181,9 @@ implements IDiagramModelObjectFigure {
 
         final int deviceZoom = DPIUtils.getDeviceZoom();
         final boolean isWindowsHighDPI = PlatformUtils.isWindows() && deviceZoom > 100;
-        // Get scale. If imageScale is set use that else get scale from ancestor ScalableFigure
-        final double scale = imageScale > 0 ? imageScale : FigureUtils.getFigureScale(this);
+        final double scale = graphics.getAbsoluteScale();
+        // On Windows getAbsoluteScale is multiplied by deviceZoom so compensate for that - do we need this?
+        // final double scale = isWindowsHighDPI ? graphics.getAbsoluteScale() * (100.0 / deviceZoom) : graphics.getAbsoluteScale();
         final int lineWidth = getLineWidth();
         
         // If line width is 1 and scale is 1 don't use an offset on Mac/Linux or on Windows if device zoom == 100%
@@ -244,8 +238,12 @@ implements IDiagramModelObjectFigure {
         }
         
         bounds.resize(1, 1);
-        super.erase();
-        bounds.resize(-1, -1);
+        try {
+            super.erase();
+        }
+        finally {
+            bounds.resize(-1, -1);
+        }
     }
     
     /**
@@ -258,11 +256,11 @@ implements IDiagramModelObjectFigure {
                 graphics.setLineStyle(Graphics.LINE_SOLID);
             }
             case IDiagramModelObject.LINE_STYLE_DASHED -> {
-                final float scale = FigureUtils.getLineDashScale(this);
+                final float scale = FigureUtils.getLineDashScale(graphics);
                 graphics.setLineDash(new float[] { 8 * scale, 4 * scale });
             }
             case IDiagramModelObject.LINE_STYLE_DOTTED -> {
-                final float scale = FigureUtils.getLineDashScale(this);
+                final float scale = FigureUtils.getLineDashScale(graphics);
                 graphics.setLineDash(new float[] { 2 * scale, 4 * scale});
             }
         }

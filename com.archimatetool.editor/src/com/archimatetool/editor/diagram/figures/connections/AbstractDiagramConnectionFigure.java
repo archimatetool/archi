@@ -203,9 +203,9 @@ extends RoundedPolylineConnection implements IDiagramConnectionFigure {
      * Set the line style if any.
      * On Windows with display scalings of 100% and diagram zoom < 100% dots and dashes in line styles are not
      * scaled correctly so sub-classes might need to set the scaling of the dashes or dots accordingly.
-     * @since 5.12.0
+     * @since 5.13.0
      */
-    protected void setLineStyle() {
+    protected void setLineStyle(Graphics graphics) {
     }
     
     protected void setLineWidth() {
@@ -249,7 +249,7 @@ extends RoundedPolylineConnection implements IDiagramConnectionFigure {
             setForegroundColor(fLineColor);
         }
 
-        setLineStyle();
+        setLineStyle(graphics);
         
         // Label strategy is clipped
         if(StringUtils.isSet(getConnectionLabel().getText()) && 
