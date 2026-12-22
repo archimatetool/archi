@@ -9,8 +9,6 @@ import java.util.Objects;
 
 import org.eclipse.draw2d.FreeformFigure;
 import org.eclipse.draw2d.IFigure;
-import org.eclipse.draw2d.ImagePrintFigureOperation;
-import org.eclipse.draw2d.SWTGraphics;
 import org.eclipse.draw2d.geometry.Rectangle;
 import org.eclipse.gef.EditPartFactory;
 import org.eclipse.gef.GraphicalViewer;
@@ -240,10 +238,11 @@ public class DiagramImageFactory implements AutoCloseable {
         // Use normal graphics method
         Image image = new Image(Display.getDefault(), (int)(bounds.width * scale), (int)(bounds.height * scale));
         GC gc = new GC(image);
-        SWTGraphics graphics = new SWTGraphics(gc);
+        ImageGraphics graphics = new ImageGraphics(gc); // Use ImageGraphics so we can get actual scale
         
         if(scale != 1) {
             graphics.scale(scale);
+            graphics.setImageScale(scale); // Set this as well
         }
         
         // Compensate for negative co-ordinates

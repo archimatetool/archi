@@ -7,9 +7,9 @@ package com.archimatetool.editor.diagram.util;
 
 import org.eclipse.draw2d.Graphics;
 import org.eclipse.draw2d.IFigure;
-import org.eclipse.draw2d.ImagePrintFigureOperation;
 import org.eclipse.draw2d.geometry.Dimension;
 import org.eclipse.draw2d.geometry.Rectangle;
+import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.widgets.Control;
 
 /**
@@ -43,9 +43,16 @@ public class ImagePrintDiagramOperation extends ImagePrintFigureOperation {
         // Scale
         if(scale != 1) {
             graphics.scale(scale);
+            ((ImageGraphics)graphics).setImageScale(scale); // Set this as well
         }
         
         // Compensate for negative co-ordinates
         graphics.translate(bounds.x * -1, bounds.y * -1);
+    }
+    
+    @Override
+    protected Graphics createGraphics(GC gc) {
+        // Use ImageGraphics
+        return new ImageGraphics(gc);
     }
 }

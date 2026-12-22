@@ -25,6 +25,7 @@ import org.eclipse.swt.graphics.Pattern;
 
 import com.archimatetool.editor.ArchiPlugin;
 import com.archimatetool.editor.diagram.figures.FigureUtils.Direction;
+import com.archimatetool.editor.diagram.util.ImageGraphics;
 import com.archimatetool.editor.preferences.IPreferenceConstants;
 import com.archimatetool.editor.ui.ArchiLabelProvider;
 import com.archimatetool.editor.ui.ColorFactory;
@@ -181,9 +182,8 @@ implements IDiagramModelObjectFigure {
 
         final int deviceZoom = DPIUtils.getDeviceZoom();
         final boolean isWindowsHighDPI = PlatformUtils.isWindows() && deviceZoom > 100;
-        final double scale = graphics.getAbsoluteScale();
-        // On Windows getAbsoluteScale is multiplied by deviceZoom so compensate for that - do we need this?
-        // final double scale = isWindowsHighDPI ? graphics.getAbsoluteScale() * (100.0 / deviceZoom) : graphics.getAbsoluteScale();
+        // If instanceof ImageGraphics get scale from that else from ancestor ScalableFigure
+        final double scale = graphics instanceof ImageGraphics imageGraphics ? imageGraphics.getImageScale() : FigureUtils.getFigureScale(this);
         final int lineWidth = getLineWidth();
         
         // If line width is 1 and scale is 1 don't use an offset on Mac/Linux or on Windows if device zoom == 100%
