@@ -2,7 +2,7 @@
 <feature
       id="com.archimatetool.tests.feature"
       label="Archi Unit Tests"
-      version="5.12.1.qualifier"
+      version="5.13.0.qualifier"
       provider-name="Archi">
 
    <description>
