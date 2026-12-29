@@ -13,8 +13,8 @@ import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.eclipse.gef.commands.CommandStack;
 import org.eclipse.osgi.util.NLS;
+import org.opengroup.archimate.xmlexchange.XMLExchangeUtils;
 import org.opengroup.archimate.xmlexchange.XMLModelImporter;
-import org.opengroup.archimate.xmlexchange.XMLValidator;
 
 import com.archimatetool.commandline.AbstractCommandLineProvider;
 import com.archimatetool.commandline.CommandLineState;
@@ -63,8 +63,7 @@ public class ImportXMLProvider extends AbstractCommandLineProvider {
         // Validate file
         logMessage(Messages.ImportXMLProvider_3);
         
-        XMLValidator validator = new XMLValidator();
-        validator.validateXML(importFile);
+        XMLExchangeUtils.validateXML(importFile);
 
         logMessage(Messages.ImportXMLProvider_4);
         

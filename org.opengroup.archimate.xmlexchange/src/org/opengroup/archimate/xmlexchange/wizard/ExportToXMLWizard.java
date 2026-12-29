@@ -19,10 +19,8 @@ import org.eclipse.jface.wizard.Wizard;
  */
 public class ExportToXMLWizard extends Wizard {
     
-    private String fModelName;
-    
-    private ExportToXMLPage fPage;
-    private ExportToXMLPageMetadata fPageMetadata;
+    private ExportToXMLPage page;
+    private ExportToXMLPageMetadata pageMetadata;
     
     private File file;
     private Map<String, String> metadata;
@@ -32,17 +30,15 @@ public class ExportToXMLWizard extends Wizard {
     private boolean doValidateAfterExport;
     
     public ExportToXMLWizard(String modelName) {
-        fModelName = modelName;
         setWindowTitle(Messages.ExportToXMLWizard_0);
+        page = new ExportToXMLPage(modelName);
+        pageMetadata = new ExportToXMLPageMetadata();
     }
     
     @Override
     public void addPages() {
-        fPage = new ExportToXMLPage(fModelName);
-        addPage(fPage);
-        
-        fPageMetadata = new ExportToXMLPageMetadata();
-        addPage(fPageMetadata);
+        addPage(page);
+        addPage(pageMetadata);
     }
     
     public File getFile() {
@@ -71,15 +67,15 @@ public class ExportToXMLWizard extends Wizard {
     
     @Override
     public boolean performFinish() {
-        file = new File(fPage.getFileName());
-        metadata = fPageMetadata.getMetadata();
-        doSaveOrganisation = fPage.doSaveOrganisation();
-        doIncludeXSD = fPage.doIncludeXSD();
-        doValidateAfterExport = fPage.doValidateAfterExport();
-        languageCode = fPage.getLanguageCode();
+        file = new File(page.getFileName());
+        metadata = pageMetadata.getMetadata();
+        doSaveOrganisation = page.doSaveOrganisation();
+        doIncludeXSD = page.doIncludeXSD();
+        doValidateAfterExport = page.doValidateAfterExport();
+        languageCode = page.getLanguageCode();
         
-        fPage.storePreferences();
-        fPageMetadata.storePreferences();
+        page.storePreferences();
+        pageMetadata.storePreferences();
         
         return true;
     }

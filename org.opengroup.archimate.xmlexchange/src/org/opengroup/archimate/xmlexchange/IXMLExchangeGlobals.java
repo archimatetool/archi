@@ -109,4 +109,7 @@ public interface IXMLExchangeGlobals {
     String ACCESS_TYPE_WRITE = "Write";
     String ACCESS_TYPE_READ = "Read";
     String ACCESS_TYPE_READ_WRITE = "ReadWrite";
+    
+    String AND_JUNCTION = "AndJunction";
+    String OR_JUNCTION = "OrJunction";
 }

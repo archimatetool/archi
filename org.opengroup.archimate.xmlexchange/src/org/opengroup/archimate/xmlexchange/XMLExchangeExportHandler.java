@@ -65,56 +65,60 @@ public class XMLExchangeExportHandler extends AbstractHandler implements IXMLExc
         
         if(dialog.open() == Window.OK) {
             File file = wizard.getFile();
+            if(file == null) {
+                return;
+            }
             
-            if(file != null) {
-                // Check valid file name
-                try {
-                    file.getCanonicalPath();
-                }
-                catch(IOException ex) {
-                    MessageDialog.openError(window.getShell(),
-                            Messages.XMLExchangeExportHandler_1, Messages.XMLExchangeExportHandler_2);
-                }
-                
-                // Make sure the file does not already exist
-                if(file.exists()) {
-                    boolean result = MessageDialog.openQuestion(window.getShell(),
-                            Messages.XMLExchangeExportHandler_3,
-                            "'" + file + "' already exists. Are you sure you want to overwrite it?"); //$NON-NLS-1$ //$NON-NLS-2$
-                    if(!result) {
-                        return;
-                    }
-                }
+            // Check valid file name
+            try {
+                file.getCanonicalPath();
+            }
+            catch(IOException ex) {
+                MessageDialog.openError(window.getShell(),
+                        Messages.XMLExchangeExportHandler_1, Messages.XMLExchangeExportHandler_2);
+                return;
+            }
 
-                BusyIndicator.showWhile(Display.getCurrent(), new Runnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            XMLModelExporter xmlModelExporter = new XMLModelExporter();
-                            
-                            xmlModelExporter.setMetadata(wizard.getMetadata());
-                            xmlModelExporter.setSaveOrganisation(wizard.doSaveOrganisation());
-                            xmlModelExporter.setIncludeXSD(wizard.doIncludeXSD());
-                            xmlModelExporter.setLanguageCode(wizard.getLanguageCode());
-                            
-                            xmlModelExporter.exportModel(model, file);
-                            
-                            // Validate file
-                            if(wizard.doValidateAfterExport()) {
-                                XMLValidator validator = new XMLValidator();
-                                validator.validateXML(file);
-                            }
-                        }
-                        catch(Throwable ex) {
-                            ex.printStackTrace();
-                            MessageDialog.openError(window.getShell(),
-                                    Messages.XMLExchangeExportHandler_3,
-                                    Messages.XMLExchangeExportHandler_4
-                                    + " " //$NON-NLS-1$
-                                    + ex.getMessage());
-                        }
+            // Make sure the file does not already exist
+            if(file.exists()) {
+                boolean result = MessageDialog.openQuestion(window.getShell(),
+                        Messages.XMLExchangeExportHandler_3,
+                        "'" + file + "' already exists. Are you sure you want to overwrite it?"); //$NON-NLS-1$ //$NON-NLS-2$
+                if(!result) {
+                    return;
+                }
+            }
+            
+            Exception[] exception = new Exception[1];
+
+            BusyIndicator.showWhile(Display.getCurrent(), () -> {
+                try {
+                    XMLModelExporter xmlModelExporter = new XMLModelExporter();
+
+                    xmlModelExporter.setMetadata(wizard.getMetadata());
+                    xmlModelExporter.setSaveOrganisation(wizard.doSaveOrganisation());
+                    xmlModelExporter.setIncludeXSD(wizard.doIncludeXSD());
+                    xmlModelExporter.setLanguageCode(wizard.getLanguageCode());
+
+                    xmlModelExporter.exportModel(model, file);
+
+                    // Validate file
+                    if(wizard.doValidateAfterExport()) {
+                        XMLExchangeUtils.validateXML(file);
                     }
-                });
+                }
+                catch(Exception ex) {
+                    exception[0] = ex;
+                    ex.printStackTrace();
+                }
+            });
+            
+            if(exception[0] != null) {
+                MessageDialog.openError(window.getShell(),
+                        Messages.XMLExchangeExportHandler_3,
+                        Messages.XMLExchangeExportHandler_4
+                        + " " //$NON-NLS-1$
+                        + exception[0].getMessage());
             }
         }
     }

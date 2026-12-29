@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 
 import org.eclipse.draw2d.geometry.Point;
 import org.eclipse.emf.ecore.EObject;
@@ -92,6 +93,9 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
     
     // Diagram Model references lookup
     private Map<IDiagramModelReference, String> fDiagramRefsLookup;
+    
+    // Type mapper
+    private XMLTypeMapper xmlTypeMapper = new XMLTypeMapper();
     
     public IArchimateModel createArchiMateModel(File instanceFile) throws IOException, JDOMException, XMLModelParserException {
         // New lookup tables
@@ -225,8 +229,8 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
     // ========================================= Elements ======================================
 
     private void parseArchiMateElements(Element elementsElement) throws XMLModelParserException {
-        if(elementsElement == null) {
-            throw new XMLModelParserException(Messages.XMLModelImporter_0);
+        if(elementsElement == null) {  // Optional
+            return;
         }
         
         for(Element childElement : elementsElement.getChildren(ELEMENT_ELEMENT, ARCHIMATE3_NAMESPACE)) {
@@ -236,7 +240,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
                 continue;
             }
             
-            IArchimateElement element = (IArchimateElement)XMLTypeMapper.createArchimateConcept(type);
+            IArchimateElement element = (IArchimateElement)xmlTypeMapper.createArchimateConcept(type);
             // If element is null throw exception
             if(element == null) {
                 throw new XMLModelParserException(NLS.bind(Messages.XMLModelImporter_1, type));
@@ -276,11 +280,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
             return;
         }
         
-        class RelationInfo {
-            IArchimateRelationship relation;
-            String sourceID;
-            String targetID;
-        }
+        record RelationInfo(IArchimateRelationship relation, String sourceID, String targetID) {}
         
         List<RelationInfo> relationInfoList = new ArrayList<RelationInfo>();
         IFolder relationshipFolder = fModel.getFolder(FolderType.RELATIONS);
@@ -292,7 +292,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
                 continue;
             }
             
-            IArchimateRelationship relation = (IArchimateRelationship)XMLTypeMapper.createArchimateConcept(type);
+            IArchimateRelationship relation = (IArchimateRelationship)xmlTypeMapper.createArchimateConcept(type);
             // If relation is null throw exception
             if(relation == null) {
                 throw new IOException(NLS.bind(Messages.XMLModelImporter_2, type));
@@ -327,11 +327,9 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
             String targetID = childElement.getAttributeValue(ATTRIBUTE_TARGET);
             
             // Access type
-            if(relation instanceof IAccessRelationship) {
+            if(relation instanceof IAccessRelationship accessRelationship) {
                 String accessType = childElement.getAttributeValue(ATTRIBUTE_ACCESS_TYPE);
                 if(accessType != null) {
-                    IAccessRelationship accessRelationship = (IAccessRelationship)relation;
-                    
                     switch(accessType) {
                         case ACCESS_TYPE_ACCESS:
                             accessRelationship.setAccessType(IAccessRelationship.UNSPECIFIED_ACCESS);
@@ -352,17 +350,17 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
                 }
             }
             // Influence type
-            else if(relation instanceof IInfluenceRelationship) {
+            else if(relation instanceof IInfluenceRelationship influenceRelationship) {
                 String influenceStrength = childElement.getAttributeValue(ATTRIBUTE_INFLUENCE_MODIFIER);
                 if(influenceStrength != null) {
-                    ((IInfluenceRelationship)relation).setStrength(influenceStrength);
+                    influenceRelationship.setStrength(influenceStrength);
                 }
             }
             // Association type
-            else if(relation instanceof IAssociationRelationship) {
+            else if(relation instanceof IAssociationRelationship associationRelationship) {
                 String isDirected = childElement.getAttributeValue(ATTRIBUTE_ASSOCIATION_DIRECTED);
                 if("true".equalsIgnoreCase(isDirected)) { //$NON-NLS-1$
-                    ((IAssociationRelationship)relation).setDirected(true);
+                    associationRelationship.setDirected(true);
                 }
             }
             
@@ -370,27 +368,24 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
             fConceptsLookup.put(relation.getId(), relation);
             
             // Add to relations list for 2nd pass
-            RelationInfo rInfo = new RelationInfo();
-            rInfo.relation = relation;
-            rInfo.sourceID = sourceID;
-            rInfo.targetID = targetID;
+            RelationInfo rInfo = new RelationInfo(relation, sourceID, targetID);
             relationInfoList.add(rInfo);
         }
         
         // 2nd pass, add source and target concepts
         for(RelationInfo rInfo : relationInfoList) {
-            IArchimateConcept source = fConceptsLookup.get(rInfo.sourceID);
+            IArchimateConcept source = fConceptsLookup.get(rInfo.sourceID());
             if(source == null) {
-                throw new IOException(Messages.XMLModelImporter_3 + rInfo.sourceID);
+                throw new IOException(Messages.XMLModelImporter_3 + rInfo.sourceID());
             }
 
-            IArchimateConcept target = fConceptsLookup.get(rInfo.targetID);
+            IArchimateConcept target = fConceptsLookup.get(rInfo.targetID());
             if(target == null) {
-                throw new IOException(Messages.XMLModelImporter_4 + rInfo.targetID);
+                throw new IOException(Messages.XMLModelImporter_4 + rInfo.targetID());
             }
 
-            rInfo.relation.setSource(source);
-            rInfo.relation.setTarget(target);
+            rInfo.relation().setSource(source);
+            rInfo.relation().setTarget(target);
         }
     }
     
@@ -494,7 +489,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
      */
     private IFolder createSubFolder(IFolder parent, String name, String documentation) {
         for(IFolder f : parent.getFolders()) {
-            if(f.getName().equals(name)) {
+            if(Objects.equals(f.getName(), name)) {
                 return f;
             }
         }
@@ -511,7 +506,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
      * @return a hierarchy of sub-folder items (reverses the elements from bottom-top to top-bottom)
      */
     private List<Element> getItemHierarchy(Element itemElement) {
-        List<Element> elements = new ArrayList<Element>();
+        List<Element> elements = new ArrayList<>();
         
         // While element is an item and not the organizations folder
         while(itemElement != null && !ELEMENT_ORGANIZATIONS.equals(itemElement.getName())) {
@@ -546,7 +541,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
         if(isTopLevelItem(itemElement)) {
             String name = getChildElementText(itemElement, ELEMENT_LABEL, true);
             for(IFolder folder : fModel.getFolders()) {
-                if(folder.getName().equals(name)) {
+                if(Objects.equals(folder.getName(), name)) {
                     return folder;
                 }
             }
@@ -588,7 +583,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
             // Viewpoint
             String viewPointName = viewElement.getAttributeValue(ATTRIBUTE_VIEWPOINT);
             if(viewPointName != null) {
-                String viewPointID = XMLTypeMapper.getViewpointID(viewPointName);
+                String viewPointID = xmlTypeMapper.getViewpointID(viewPointName);
                 dm.setViewpoint(viewPointID);
             }
 
@@ -715,8 +710,8 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
                 IBounds bounds = getNodeBounds(nodeElement);
                 
                 // Convert the given absolute bounds into relative bounds if this is in a child object
-                if(parentContainer instanceof IDiagramModelObject) {
-                    bounds = DiagramModelUtils.getRelativeBounds(bounds, (IDiagramModelObject)parentContainer);
+                if(parentContainer instanceof IDiagramModelObject parent) {
+                    bounds = DiagramModelUtils.getRelativeBounds(bounds, parent);
                 }
                 
                 dmo.setBounds(bounds);
@@ -728,8 +723,8 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
                 fConnectionsNodesLookup.put(dmo.getId(), dmo);
 
                 // Child nodes
-                if(dmo instanceof IDiagramModelContainer) {
-                    addNodes((IDiagramModelContainer)dmo, nodeElement);
+                if(dmo instanceof IDiagramModelContainer container) {
+                    addNodes(container, nodeElement);
                 }
             }
         }
@@ -784,10 +779,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
     // ======================================= Connections ====================================
     
     private void addConnections(Element viewElement) throws XMLModelParserException {
-        class ConnectionInfo {
-            IDiagramModelConnection connection;
-            Element connectionElement;
-        }
+        record ConnectionInfo(IDiagramModelConnection connection, Element connectionElement) {}
         
         List<ConnectionInfo> connectionInfoList = new ArrayList<>();
         
@@ -819,9 +811,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
                 connection.setId(identifier);
                 
                 // Add to connection list for 2nd pass
-                ConnectionInfo cInfo = new ConnectionInfo();
-                cInfo.connection = connection;
-                cInfo.connectionElement = connectionElement;
+                ConnectionInfo cInfo = new ConnectionInfo(connection, connectionElement);
                 connectionInfoList.add(cInfo);
                 
                 // Add to lookup
@@ -832,21 +822,21 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
         // 2nd pass
         for(ConnectionInfo cInfo : connectionInfoList) {
             // Get connection source node/connection
-            String sourceRef = cInfo.connectionElement.getAttributeValue(ATTRIBUTE_SOURCE);
+            String sourceRef = cInfo.connectionElement().getAttributeValue(ATTRIBUTE_SOURCE);
             IConnectable connectableSource = fConnectionsNodesLookup.get(sourceRef);
             if(connectableSource == null) {
                 throw new XMLModelParserException(Messages.XMLModelImporter_9 + sourceRef);
             }
             
             // Get connection target node/connection
-            String targetRef = cInfo.connectionElement.getAttributeValue(ATTRIBUTE_TARGET);
+            String targetRef = cInfo.connectionElement().getAttributeValue(ATTRIBUTE_TARGET);
             IConnectable connectableTarget = fConnectionsNodesLookup.get(targetRef);
             if(connectableTarget == null) {
                 throw new XMLModelParserException(Messages.XMLModelImporter_10 + targetRef);
             }
             
             // If an ArchiMate connection, source and target must be also
-            if(cInfo.connection instanceof IDiagramModelArchimateConnection) {
+            if(cInfo.connection() instanceof IDiagramModelArchimateConnection) {
                 // Must be ArchiMate type source
                 if(!(connectableSource instanceof IDiagramModelArchimateComponent)) {
                     throw new XMLModelParserException(Messages.XMLModelImporter_11 + sourceRef);
@@ -870,13 +860,13 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
             }
             
             // Connect
-            cInfo.connection.connect(connectableSource, connectableTarget);
+            cInfo.connection().connect(connectableSource, connectableTarget);
                 
             // Bendpoints
-            addBendpoints(cInfo.connection, cInfo.connectionElement);
+            addBendpoints(cInfo.connection(), cInfo.connectionElement());
                 
             // Style
-            addConnectionStyle(cInfo.connection, cInfo.connectionElement.getChild(ELEMENT_STYLE, ARCHIMATE3_NAMESPACE));
+            addConnectionStyle(cInfo.connection(), cInfo.connectionElement().getChild(ELEMENT_STYLE, ARCHIMATE3_NAMESPACE));
         }
         
         // Add implicit nested connections
@@ -893,12 +883,9 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
             for(Iterator<EObject> iter = dm.eAllContents(); iter.hasNext();) { // Contents of the diagram
                 EObject eObject = iter.next();
                 
-                if(eObject instanceof IDiagramModelArchimateObject) { // ArchiMate node
-                    IDiagramModelArchimateObject parent = (IDiagramModelArchimateObject)eObject;
-                    
+                if(eObject instanceof IDiagramModelArchimateObject parent) { // ArchiMate node
                     for(IDiagramModelObject dmo : parent.getChildren()) {
-                        if(dmo instanceof IDiagramModelArchimateObject) { // ArchiMate child node
-                            IDiagramModelArchimateObject child = (IDiagramModelArchimateObject)dmo;
+                        if(dmo instanceof IDiagramModelArchimateObject child) { // ArchiMate child node
                             IArchimateElement parentElement = parent.getArchimateElement();
                             IArchimateElement childElement = child.getArchimateElement();
                             
@@ -1009,13 +996,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
         // Line width
         String lineWidthString = styleElement.getAttributeValue(ATTRIBUTE_LINEWIDTH);
         if(hasValue(lineWidthString)) {
-            int width = Integer.valueOf(lineWidthString);
-            if(width < 0) {
-                width = 1;
-            }
-            if(width > 3) {
-                width = 3;
-            }
+            int width = Math.clamp(Integer.valueOf(lineWidthString), 1, 3);
             connection.setLineWidth(width);
         }
         
@@ -1068,25 +1049,23 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
      * Get the RGB String for an element, or null.
      */
     String getRGBColorString(Element rgbElement) throws XMLModelParserException {
-        String colorStr = null;
-        
-        if(rgbElement != null) {
-            String rString = rgbElement.getAttributeValue(ATTRIBUTE_R);
-            String gString = rgbElement.getAttributeValue(ATTRIBUTE_G);
-            String bString = rgbElement.getAttributeValue(ATTRIBUTE_B);
-            
-            if(!hasValue(rString) || !hasValue(gString) || !hasValue(bString)) {
-                throw new XMLModelParserException(Messages.XMLModelImporter_14);
-            }
-            
-            int red = Integer.valueOf(rString);
-            int green = Integer.valueOf(gString);
-            int blue = Integer.valueOf(bString);
-            
-            colorStr = ColorFactory.convertRGBToString(new RGB(red, green, blue));
+        if(rgbElement == null) {
+            return null;
         }
         
-        return colorStr;
+        String rString = rgbElement.getAttributeValue(ATTRIBUTE_R);
+        String gString = rgbElement.getAttributeValue(ATTRIBUTE_G);
+        String bString = rgbElement.getAttributeValue(ATTRIBUTE_B);
+
+        if(!hasValue(rString) || !hasValue(gString) || !hasValue(bString)) {
+            throw new XMLModelParserException(Messages.XMLModelImporter_14);
+        }
+
+        int red = Integer.valueOf(rString);
+        int green = Integer.valueOf(gString);
+        int blue = Integer.valueOf(bString);
+
+        return ColorFactory.convertRGBToString(new RGB(red, green, blue));
     }
     
     /**
@@ -1105,7 +1084,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
     }
     
     String getChildElementText(Element parentElement, String childElementName, boolean normalise) {
-        //Check for localised element according to the system's locale
+        // Check for localised element according to the system's locale
         String code = Locale.getDefault().getLanguage();
         if(code == null) {
             code = "en"; //$NON-NLS-1$

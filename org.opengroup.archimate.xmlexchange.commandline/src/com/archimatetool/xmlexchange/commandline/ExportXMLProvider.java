@@ -12,8 +12,8 @@ import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.eclipse.osgi.util.NLS;
+import org.opengroup.archimate.xmlexchange.XMLExchangeUtils;
 import org.opengroup.archimate.xmlexchange.XMLModelExporter;
-import org.opengroup.archimate.xmlexchange.XMLValidator;
 
 import com.archimatetool.commandline.AbstractCommandLineProvider;
 import com.archimatetool.commandline.CommandLineState;
@@ -80,8 +80,7 @@ public class ExportXMLProvider extends AbstractCommandLineProvider {
         // Validate file
         logMessage(Messages.ExportXMLProvider_5);
         
-        XMLValidator validator = new XMLValidator();
-        validator.validateXML(outputFile);
+        XMLExchangeUtils.validateXML(outputFile);
 
         logMessage(Messages.ExportXMLProvider_6);
     }

@@ -17,6 +17,7 @@ import java.util.TreeMap;
 import org.eclipse.draw2d.geometry.Point;
 import org.eclipse.emf.common.util.EList;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.FontData;
@@ -32,10 +33,10 @@ import com.archimatetool.editor.utils.StringUtils;
 import com.archimatetool.jdom.JDOMUtils;
 import com.archimatetool.model.FolderType;
 import com.archimatetool.model.IAccessRelationship;
+import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
-import com.archimatetool.model.IArchimatePackage;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IAssociationRelationship;
 import com.archimatetool.model.IBounds;
@@ -92,6 +93,9 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
      * The language code
      */
     private String fLanguageCode;
+    
+    // Type mapper
+    private XMLTypeMapper xmlTypeMapper = new XMLTypeMapper();
 
     public void exportModel(IArchimateModel model, File outputFile) throws IOException {
         fModel = model;
@@ -285,18 +289,14 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     // ========================================= Model Elements ======================================
 
     /**
-     * Write the elements from the layers and extensions
+     * Write all elements
      */
     Element writeModelElements(Element rootElement) {
         Element elementsElement = new Element(ELEMENT_ELEMENTS, ARCHIMATE3_NAMESPACE);
         
-        writeModelElementsFolder(fModel.getFolder(FolderType.STRATEGY), elementsElement);
-        writeModelElementsFolder(fModel.getFolder(FolderType.BUSINESS), elementsElement);
-        writeModelElementsFolder(fModel.getFolder(FolderType.APPLICATION), elementsElement);
-        writeModelElementsFolder(fModel.getFolder(FolderType.TECHNOLOGY), elementsElement);
-        writeModelElementsFolder(fModel.getFolder(FolderType.MOTIVATION), elementsElement);
-        writeModelElementsFolder(fModel.getFolder(FolderType.IMPLEMENTATION_MIGRATION), elementsElement);
-        writeModelElementsFolder(fModel.getFolder(FolderType.OTHER), elementsElement);
+        for(IArchimateElement element : getConcepts(fModel, IArchimateElement.class)) {
+            writeModelElement(element, elementsElement);
+        }
         
         // If there are elements
         if(!elementsElement.getChildren().isEmpty()) {
@@ -306,23 +306,6 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         
         // No children, so return null
         return null;
-    }
-    
-    /**
-     * Write the elements from an Archi folder
-     */
-    private void writeModelElementsFolder(IFolder folder, Element elementsElement) {
-        if(folder == null) {
-            return;
-        }
-
-        List<EObject> list = new ArrayList<EObject>();
-        getElements(folder, list);
-        for(EObject eObject : list) {
-            if(eObject instanceof IArchimateElement) {
-                writeModelElement((IArchimateElement)eObject, elementsElement);
-             }
-        }
     }
     
     /**
@@ -336,7 +319,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         elementElement.setAttribute(ATTRIBUTE_IDENTIFIER, checkID(element));
         
         // Type
-        elementElement.setAttribute(ATTRIBUTE_TYPE, XMLTypeMapper.getArchimateConceptName(element), XSI_NAMESPACE);
+        elementElement.setAttribute(ATTRIBUTE_TYPE, xmlTypeMapper.getTypeNameForConcept(element), XSI_NAMESPACE);
         
         // Name
         writeTextToElement(element.getName(), elementElement, ELEMENT_NAME, true);
@@ -350,23 +333,6 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         return elementElement;
     }
 
-    /**
-     * Return all elements in an Archi folder and its sub-folders
-     */
-    private void getElements(IFolder folder, List<EObject> list) {
-        if(folder == null) {
-            return;
-        }
-        
-        for(EObject object : folder.getElements()) {
-            list.add(object);
-        }
-        
-        for(IFolder f : folder.getFolders()) {
-            getElements(f, list);
-        }
-    }
-    
     // ========================================= Model Relationships ======================================
 
     /**
@@ -375,7 +341,9 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     Element writeModelRelationships(Element rootElement) {
         Element relationshipsElement = new Element(ELEMENT_RELATIONSHIPS, ARCHIMATE3_NAMESPACE);
         
-        writeModelRelationshipsFolder(fModel.getFolder(FolderType.RELATIONS), relationshipsElement);
+        for(IArchimateRelationship relationship : getConcepts(fModel.getFolder(FolderType.RELATIONS), IArchimateRelationship.class)) {
+            writeModelRelationship(relationship, relationshipsElement);
+        }
         
         // If there are relationships
         if(!relationshipsElement.getChildren().isEmpty()) {
@@ -387,23 +355,6 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         return null;
     }
     
-    /**
-     * Write the relationships from an Archi folder
-     */
-    private void writeModelRelationshipsFolder(IFolder folder, Element relationshipsElement) {
-        if(folder == null) {
-            return;
-        }
-
-        List<EObject> list = new ArrayList<EObject>();
-        getElements(folder, list);
-        for(EObject eObject : list) {
-            if(eObject instanceof IArchimateRelationship) {
-                writeModelRelationship((IArchimateRelationship)eObject, relationshipsElement);
-             }
-        }
-    }
-
     /**
      * Write a relationship
      */
@@ -421,18 +372,18 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         relationshipElement.setAttribute(ATTRIBUTE_TARGET, checkID(relationship.getTarget()));
 
         // Type
-        relationshipElement.setAttribute(ATTRIBUTE_TYPE, XMLTypeMapper.getArchimateConceptName(relationship), JDOMUtils.XSI_Namespace);
+        relationshipElement.setAttribute(ATTRIBUTE_TYPE, xmlTypeMapper.getTypeNameForConcept(relationship), JDOMUtils.XSI_Namespace);
         
         // Influence Modifier/Strength
-        if(relationship.eClass() == IArchimatePackage.eINSTANCE.getInfluenceRelationship()) {
-            String strength = ((IInfluenceRelationship)relationship).getStrength();
+        if(relationship instanceof IInfluenceRelationship influenceRelationship) {
+            String strength = influenceRelationship.getStrength();
             if(hasSomeText(strength)) {
                 relationshipElement.setAttribute(ATTRIBUTE_INFLUENCE_MODIFIER, strength);
             }
         }
         // Access direction
-        else if(relationship.eClass() == IArchimatePackage.eINSTANCE.getAccessRelationship()) {
-            int accessType = ((IAccessRelationship)relationship).getAccessType();
+        else if(relationship instanceof IAccessRelationship accessRelationship) {
+            int accessType = accessRelationship.getAccessType();
             switch(accessType) {
                 case IAccessRelationship.READ_ACCESS:
                     relationshipElement.setAttribute(ATTRIBUTE_ACCESS_TYPE, ACCESS_TYPE_READ);
@@ -452,8 +403,8 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
             }
         }
         // Association Directed
-        else if(relationship.eClass() == IArchimatePackage.eINSTANCE.getAssociationRelationship()) {
-            if(((IAssociationRelationship)relationship).isDirected()) {
+        else if(relationship instanceof IAssociationRelationship associationRelationship) {
+            if(associationRelationship.isDirected()) {
                 relationshipElement.setAttribute(ATTRIBUTE_ASSOCIATION_DIRECTED, "true"); //$NON-NLS-1$
             }
         }
@@ -509,13 +460,12 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         
         // Sub-elements
         for(EObject eObject : folder.getElements()) {
-            if(eObject instanceof IIdentifier) {
+            if(eObject instanceof IIdentifier component) {
                 // Don't write Sketch or Canvas Views
                 if(eObject instanceof IDiagramModel && !(eObject instanceof IArchimateDiagramModel)) {
                     continue;
                 }
                 
-                IIdentifier component = (IIdentifier)eObject;
                 Element itemChildElement = new Element(ELEMENT_ITEM, ARCHIMATE3_NAMESPACE);
                 itemElement.addContent(itemChildElement);
                 itemChildElement.setAttribute(ATTRIBUTE_IDENTIFIERREF, checkID(component));
@@ -628,14 +578,6 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     
     // ========================================= Views ======================================
     
-    /**
-     * The negative offset for the current diagram.
-     * The exchange format diagram starts at origin 0,0 with no negative coordinates allowed.
-     * Archi diagram nodes can have negative coordinates, so this is the offset to apply to nodes and bendpoints.
-     * We calculate it once for each diagram.
-     */
-    private Point fCurrentDiagramNegativeOffset;
-    
     Element writeViews(Element rootElement) {
         // Do we have any views?
         EList<IDiagramModel> views = fModel.getDiagramModels();
@@ -650,11 +592,8 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         viewsElement.addContent(diagramsElement);
         
         for(IDiagramModel dm : views) {
-            if(dm instanceof IArchimateDiagramModel) {
-                // Calculate negative offset for this diagram
-                fCurrentDiagramNegativeOffset = XMLExchangeUtils.getNegativeOffsetForDiagram(dm);
-                
-                writeView((IArchimateDiagramModel)dm, diagramsElement);
+            if(dm instanceof IArchimateDiagramModel adm) {
+                writeView(adm, diagramsElement);
             }
         }
         
@@ -672,7 +611,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         viewElement.setAttribute(ATTRIBUTE_TYPE, ATTRIBUTE_DIAGRAM_TYPE, XSI_NAMESPACE);
 
         // Viewpoint
-        String viewPointName = XMLTypeMapper.getViewpointName(dm.getViewpoint());
+        String viewPointName = xmlTypeMapper.getViewpointName(dm.getViewpoint());
         if(StringUtils.isSet(viewPointName)) {
             viewElement.setAttribute(ATTRIBUTE_VIEWPOINT, viewPointName);
         }
@@ -686,11 +625,17 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         // Properties
         writeProperties(dm, viewElement);
         
+        // Calculate the possible negative offset for the current diagram.
+        // The exchange format diagram starts at origin 0,0 with no negative coordinates allowed.
+        // Archi diagram nodes can have negative coordinates, so this is the offset to apply to nodes and bendpoints.
+        // We calculate it once for each diagram.
+        Point diagramOffset = XMLExchangeUtils.getNegativeOffsetForDiagram(dm);
+        
         // Nodes
-        writeNodes(dm, viewElement);
+        writeNodes(dm, viewElement, diagramOffset);
         
         // Connections
-        writeConnections(dm, viewElement);
+        writeConnections(dm, viewElement, diagramOffset);
         
         return viewElement;
     }
@@ -700,59 +645,59 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write all diagram nodes
      */
-    void writeNodes(IDiagramModel dm, Element viewElement) {
+    void writeNodes(IDiagramModel dm, Element viewElement, Point diagramOffset) {
         for(IDiagramModelObject child : dm.getChildren()) {
-            writeNode(child, viewElement);
+            writeNode(child, viewElement, diagramOffset);
         }
     }
     
     /**
      * Write a diagram node
      */
-    void writeNode(IDiagramModelObject dmo, Element parentElement) {
-        if(dmo instanceof IDiagramModelArchimateObject) {
-            writeArchimateNode((IDiagramModelArchimateObject)dmo, parentElement);
+    void writeNode(IDiagramModelObject dmo, Element parentElement, Point diagramOffset) {
+        if(dmo instanceof IDiagramModelArchimateObject dmao) {
+            writeArchimateNode(dmao, parentElement, diagramOffset);
         }
         // Group
-        else if(dmo instanceof IDiagramModelGroup) {
-            writeGroupNode((IDiagramModelGroup)dmo, parentElement);
+        else if(dmo instanceof IDiagramModelGroup dmGroup) {
+            writeGroupNode(dmGroup, parentElement, diagramOffset);
         }
         // Note
-        else if(dmo instanceof IDiagramModelNote) {
-            writeNoteNode((IDiagramModelNote)dmo, parentElement);
+        else if(dmo instanceof IDiagramModelNote dmNote) {
+            writeNoteNode(dmNote, parentElement, diagramOffset);
         }
         // View Reference type
-        else if(dmo instanceof IDiagramModelReference) {
-            writeViewReferenceNode((IDiagramModelReference)dmo, parentElement);
+        else if(dmo instanceof IDiagramModelReference dmRef) {
+            writeViewReferenceNode(dmRef, parentElement, diagramOffset);
         }
     }
     
     /**
      * Write an ArchiMate node
      */
-    Element writeArchimateNode(IDiagramModelArchimateObject dmo, Element parentElement) {
+    Element writeArchimateNode(IDiagramModelArchimateObject dmao, Element parentElement, Point diagramOffset) {
         Element nodeElement = new Element(ELEMENT_NODE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(nodeElement);
         
         // ID
-        nodeElement.setAttribute(ATTRIBUTE_IDENTIFIER, checkID(dmo));
+        nodeElement.setAttribute(ATTRIBUTE_IDENTIFIER, checkID(dmao));
         
         // Element Ref
-        IArchimateElement element = dmo.getArchimateElement();
+        IArchimateElement element = dmao.getArchimateElement();
         nodeElement.setAttribute(ATTRIBUTE_ELEMENTREF, checkID(element));
         
         // Type
         nodeElement.setAttribute(ATTRIBUTE_TYPE, ATTRIBUTE_ELEMENT_TYPE, XSI_NAMESPACE);
         
         // Bounds
-        writeAbsoluteBounds(dmo, nodeElement);
+        writeAbsoluteBounds(dmao, nodeElement, diagramOffset);
         
         // Style
-        writeNodeStyle(dmo, nodeElement);
+        writeNodeStyle(dmao, nodeElement);
 
         // Children
-        for(IDiagramModelObject child : dmo.getChildren()) {
-            writeNode(child, nodeElement);
+        for(IDiagramModelObject child : dmao.getChildren()) {
+            writeNode(child, nodeElement, diagramOffset);
         }
         
         return nodeElement;
@@ -761,7 +706,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a Group node
      */
-    Element writeGroupNode(IDiagramModelGroup group, Element parentElement) {
+    Element writeGroupNode(IDiagramModelGroup group, Element parentElement, Point diagramOffset) {
         Element nodeElement = new Element(ELEMENT_NODE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(nodeElement);
         
@@ -769,7 +714,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         nodeElement.setAttribute(ATTRIBUTE_IDENTIFIER, checkID(group));
 
         // Bounds
-        writeAbsoluteBounds(group, nodeElement);
+        writeAbsoluteBounds(group, nodeElement, diagramOffset);
         
         // Type
         nodeElement.setAttribute(ATTRIBUTE_TYPE, ATTRIBUTE_CONTAINER_TYPE, XSI_NAMESPACE);
@@ -785,7 +730,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         
         // Children
         for(IDiagramModelObject child : group.getChildren()) {
-            writeNode(child, nodeElement);
+            writeNode(child, nodeElement, diagramOffset);
         }
         
         return nodeElement;
@@ -794,7 +739,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a Note node
      */
-    Element writeNoteNode(IDiagramModelNote note, Element parentElement) {
+    Element writeNoteNode(IDiagramModelNote note, Element parentElement, Point diagramOffset) {
         Element nodeElement = new Element(ELEMENT_NODE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(nodeElement);
         
@@ -805,7 +750,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         nodeElement.setAttribute(ATTRIBUTE_TYPE, ATTRIBUTE_LABEL_TYPE, XSI_NAMESPACE);
 
         // Bounds
-        writeAbsoluteBounds(note, nodeElement);
+        writeAbsoluteBounds(note, nodeElement, diagramOffset);
         
         // Text
         writeTextToElement(note.getContent(), nodeElement, ELEMENT_LABEL, false);
@@ -819,7 +764,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a View Reference node
      */
-    Element writeViewReferenceNode(IDiagramModelReference ref, Element parentElement) {
+    Element writeViewReferenceNode(IDiagramModelReference ref, Element parentElement, Point diagramOffset) {
         Element nodeElement = new Element(ELEMENT_NODE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(nodeElement);
         
@@ -830,7 +775,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         nodeElement.setAttribute(ATTRIBUTE_TYPE, ATTRIBUTE_LABEL_TYPE, XSI_NAMESPACE);
 
         // Bounds
-        writeAbsoluteBounds(ref, nodeElement);
+        writeAbsoluteBounds(ref, nodeElement, diagramOffset);
         
         // Text
         writeTextToElement(ref.getName(), nodeElement, ELEMENT_LABEL, false);
@@ -841,9 +786,9 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         // View Ref
         // Only write view references to ArchiMate diagrams
         // If the view ref is sketch or canvas this will instead appear as a note
-        if(ref.getReferencedModel() instanceof IArchimateDiagramModel) {
+        if(ref.getReferencedModel() instanceof IArchimateDiagramModel adm) {
             Element viewRefElement = new Element(ELEMENT_VIEWREF, ARCHIMATE3_NAMESPACE);
-            viewRefElement.setAttribute(ATTRIBUTE_REF, checkID(ref.getReferencedModel()));
+            viewRefElement.setAttribute(ATTRIBUTE_REF, checkID(adm));
             nodeElement.addContent(viewRefElement);
         }
         
@@ -897,19 +842,19 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write all connections
      */
-    void writeConnections(IDiagramModel dm, Element parentElement) {
+    void writeConnections(IDiagramModel dm, Element parentElement, Point diagramOffset) {
         for(Iterator<EObject> iter = dm.eAllContents(); iter.hasNext();) {
             EObject eObject = iter.next();
             // ArchiMate connection
-            if(eObject instanceof IDiagramModelArchimateConnection) {
+            if(eObject instanceof IDiagramModelArchimateConnection dmac) {
                 // If it's nested don't write a connection
-                if(!isNestedConnection((IDiagramModelArchimateConnection)eObject)) {
-                    writeConnection((IDiagramModelConnection)eObject, parentElement);
+                if(!isNestedConnection(dmac)) {
+                    writeConnection(dmac, parentElement, diagramOffset);
                 }
             }
             // Other connection
-            else if(eObject instanceof IDiagramModelConnection) {
-                writeConnection((IDiagramModelConnection)eObject, parentElement);
+            else if(eObject instanceof IDiagramModelConnection dmc) {
+                writeConnection(dmc, parentElement, diagramOffset);
             }
         }
     }
@@ -918,9 +863,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
      * Check whether this is a nested connection - assume all nested connections should be hidden
      */
     boolean isNestedConnection(IDiagramModelArchimateConnection connection) {
-        if(connection.getSource() instanceof IDiagramModelArchimateObject && connection.getTarget() instanceof IDiagramModelArchimateObject) {
-            IDiagramModelArchimateObject src = (IDiagramModelArchimateObject)connection.getSource();
-            IDiagramModelArchimateObject tgt = (IDiagramModelArchimateObject)connection.getTarget();
+        if(connection.getSource() instanceof IDiagramModelArchimateObject src && connection.getTarget() instanceof IDiagramModelArchimateObject tgt) {
             return src.getChildren().contains(tgt) || tgt.getChildren().contains(src);
         }
         return false;
@@ -929,7 +872,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a connection
      */
-    Element writeConnection(IDiagramModelConnection connection, Element parentElement) {
+    Element writeConnection(IDiagramModelConnection connection, Element parentElement, Point diagramOffset) {
         Element connectionElement = new Element(ELEMENT_CONNECTION, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(connectionElement);
         
@@ -937,8 +880,8 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         connectionElement.setAttribute(ATTRIBUTE_IDENTIFIER, checkID(connection));
 
         // ArchiMate connection has a Relationship ref
-        if(connection instanceof IDiagramModelArchimateConnection) {
-            connectionElement.setAttribute(ATTRIBUTE_RELATIONSHIPREF, checkID(((IDiagramModelArchimateConnection)connection).getArchimateRelationship()));
+        if(connection instanceof IDiagramModelArchimateConnection dmac) {
+            connectionElement.setAttribute(ATTRIBUTE_RELATIONSHIPREF, checkID(dmac.getArchimateRelationship()));
             // Type
             connectionElement.setAttribute(ATTRIBUTE_TYPE, ATTRIBUTE_RELATIONSHIP_TYPE, XSI_NAMESPACE);
         }
@@ -957,7 +900,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         writeConnectionStyle(connection, connectionElement);
 
         // Bendpoints
-        writeConnectionBendpoints(connection, connectionElement);
+        writeConnectionBendpoints(connection, connectionElement, diagramOffset);
         
         return connectionElement;
     }
@@ -965,7 +908,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write connection bendpoints
      */
-    void writeConnectionBendpoints(IDiagramModelConnection connection, Element connectionElement) {
+    void writeConnectionBendpoints(IDiagramModelConnection connection, Element connectionElement, Point diagramOffset) {
         // TODO: Doesn't work for connection->connection
         if(connection.getSource() instanceof IDiagramModelConnection || connection.getTarget() instanceof IDiagramModelConnection) {
             return;
@@ -977,8 +920,8 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
             Element bendpointElement = new Element(ELEMENT_BENDPOINT, ARCHIMATE3_NAMESPACE);
             connectionElement.addContent(bendpointElement);
         
-            pt.x -= fCurrentDiagramNegativeOffset.x; // compensate for negative space
-            pt.y -= fCurrentDiagramNegativeOffset.y; // compensate for negative space
+            // Compensate for negative offset, if any
+            pt.translate(-diagramOffset.x, -diagramOffset.y);
             
             bendpointElement.setAttribute(ATTRIBUTE_X, Integer.toString(pt.x));
             bendpointElement.setAttribute(ATTRIBUTE_Y, Integer.toString(pt.y));
@@ -1010,6 +953,28 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     // ========================================= Helpers ======================================
     
     /**
+     * Return all elements/relations
+     */
+    private <T extends IArchimateConcept> List<T> getConcepts(EObject parent, Class<T> type) {
+        List<T> list = new ArrayList<>();
+
+        if(parent == null) {
+            return list;
+        }
+
+        Iterator<EObject> iterator = EcoreUtil.getAllContents(parent, false);
+
+        while(iterator.hasNext()) {
+            EObject next = iterator.next();
+            if(type.isInstance(next)) {
+                list.add(type.cast(next));
+            }
+        }
+
+        return list;
+    }
+    
+    /**
      * Write line colour of a diagram object
      */
     Element writeLineColor(ILineObject lineObject, Element parentElement) {
@@ -1027,8 +992,8 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
             lineColorElement = new Element(ELEMENT_LINECOLOR, ARCHIMATE3_NAMESPACE);
             parentElement.addContent(lineColorElement);
             // Use outline alpha if a diagram model object
-            if(lineObject instanceof IDiagramModelObject) {
-                writeRGBAttributes(rgb, ((IDiagramModelObject)lineObject).getLineAlpha(), lineColorElement);
+            if(lineObject instanceof IDiagramModelObject dmo) {
+                writeRGBAttributes(rgb, dmo.getLineAlpha(), lineColorElement);
             }
             else {
                 writeRGBAttributes(rgb, -1, lineColorElement);
@@ -1114,11 +1079,12 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write absolute bounds of a diagram object
      */
-    void writeAbsoluteBounds(IDiagramModelObject dmo, Element element) {
+    void writeAbsoluteBounds(IDiagramModelObject dmo, Element element, Point diagramOffset) {
         IBounds bounds = DiagramModelUtils.getAbsoluteBounds(dmo);
         
-        int x = bounds.getX() - fCurrentDiagramNegativeOffset.x; // compensate for negative space
-        int y = bounds.getY() - fCurrentDiagramNegativeOffset.y; // compensate for negative space
+        // Compensate for negative offset, if any
+        int x = bounds.getX() - diagramOffset.x;
+        int y = bounds.getY() - diagramOffset.y;
         
         element.setAttribute(ATTRIBUTE_X, Integer.toString(x));
         element.setAttribute(ATTRIBUTE_Y, Integer.toString(y));

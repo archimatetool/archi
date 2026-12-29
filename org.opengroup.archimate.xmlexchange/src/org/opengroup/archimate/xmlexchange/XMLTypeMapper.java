@@ -5,9 +5,8 @@
  */
 package org.opengroup.archimate.xmlexchange;
 
-import java.util.Hashtable;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Map.Entry;
 
 import org.eclipse.emf.ecore.EClass;
 
@@ -20,10 +19,31 @@ import com.archimatetool.model.IJunction;
 @SuppressWarnings("nls")
 public class XMLTypeMapper implements IXMLExchangeGlobals {
     
-    // Mapping of Type strings to Element Eobjects
-    private static Map<String, EClass> ElementsMapping = new Hashtable<String, EClass>();
+    private static class BiMap<K, V> {
+        private final Map<K, V> map = new HashMap<>();
+        private final Map<V, K> inverse = new HashMap<>();
+
+        public void put(K key, V value) {
+            map.put(key, value);
+            inverse.put(value, key);
+        }
+
+        public V getValue(K key) {
+            return map.get(key);
+        }
+
+        public K getKey(V value) {
+            return inverse.get(value);
+        }
+    }
     
-    static {
+    // Mapping of Type strings to EClass concepts
+    private BiMap<String, EClass> ElementsMapping = new BiMap<>();
+
+    // Mapping of Viewpoint IDs to Names
+    private BiMap<String, String> ViewPointsMapping = new BiMap<>();
+    
+    XMLTypeMapper() {
         // Strategy Elements
         ElementsMapping.put("Capability", IArchimatePackage.eINSTANCE.getCapability());
         ElementsMapping.put("CourseOfAction", IArchimatePackage.eINSTANCE.getCourseOfAction());
@@ -114,56 +134,13 @@ public class XMLTypeMapper implements IXMLExchangeGlobals {
         ElementsMapping.put("Influence", IArchimatePackage.eINSTANCE.getInfluenceRelationship());
         
         // Junctions
-        ElementsMapping.put("AndJunction", IArchimatePackage.eINSTANCE.getJunction());
-        ElementsMapping.put("OrJunction", IArchimatePackage.eINSTANCE.getJunction());
-    }
-
-    public static IArchimateConcept createArchimateConcept(String type) {
-        EClass eClass = ElementsMapping.get(type);
+        ElementsMapping.put(OR_JUNCTION, IArchimatePackage.eINSTANCE.getJunction());
+        // Put "AndJunction" in last as the default, over-writing "OrJunction" in the inverse map
+        ElementsMapping.put(AND_JUNCTION, IArchimatePackage.eINSTANCE.getJunction());
         
-        if(eClass == null) {
-            System.err.println("Concept was null for: " + type);
-            return null;
-        }
-        
-        IArchimateConcept archimateConcept = (IArchimateConcept)IArchimateFactory.eINSTANCE.create(eClass);
-        
-        // Junction is a special case
-        if(eClass == IArchimatePackage.eINSTANCE.getJunction()) {
-            if("OrJunction".equals(type)) {
-                ((IJunction)archimateConcept).setType(IJunction.OR_JUNCTION_TYPE);
-            }
-        }
-
-        return archimateConcept;
-    }
-    
-    public static String getArchimateConceptName(IArchimateConcept archimateConcept) {
-        // Junction is a special case
-        if(archimateConcept.eClass() == IArchimatePackage.eINSTANCE.getJunction()) {
-            String type = ((IJunction)archimateConcept).getType();
-            if(IJunction.OR_JUNCTION_TYPE.equals(type)) {
-                return "OrJunction";
-            }
-            return "AndJunction";
-        }
-        
-        for(Entry<String, EClass> entry : ElementsMapping.entrySet()) {
-            if(entry.getValue().equals(archimateConcept.eClass())) {
-                return entry.getKey();
-            }
-        }
-        
-        return null;
-    }
-    
-    // Mapping of Viewpoint Names
-    private static Map<String, String> ViewPointsMapping = new Hashtable<String, String>();
-    
-    static {
+        // Viewpoints
         ViewPointsMapping.put("", ""); // This means no Viewpoint
         ViewPointsMapping.put("organization", "Organization");
-//        ViewPointsMapping.put("", "Application Platform");
         ViewPointsMapping.put("information_structure", "Information Structure");
         ViewPointsMapping.put("technology", "Technology");
         ViewPointsMapping.put("layered", "Layered");
@@ -177,8 +154,6 @@ public class XMLTypeMapper implements IXMLExchangeGlobals {
         ViewPointsMapping.put("service_realization", "Service Realization");
         ViewPointsMapping.put("implementation_deployment", "Implementation and Deployment");
         ViewPointsMapping.put("goal_realization", "Goal Realization");
-//        ViewPointsMapping.put("", "Goal Contribution");
-//        ViewPointsMapping.put("", "Principles");
         ViewPointsMapping.put("requirements_realization", "Requirements Realization");
         ViewPointsMapping.put("motivation", "Motivation");
         ViewPointsMapping.put("strategy", "Strategy");
@@ -192,18 +167,77 @@ public class XMLTypeMapper implements IXMLExchangeGlobals {
         ViewPointsMapping.put("value_stream", "Value Stream");
     }
 
-    public static String getViewpointName(String viewPointID) {
-        return ViewPointsMapping.get(viewPointID);
-    }
-    
-    public static String getViewpointID(String viewPointName) {
-        for(Entry<String, String> entry : ViewPointsMapping.entrySet()) {
-            if(entry.getValue().equals(viewPointName)) {
-                return entry.getKey();
-            }
+    /**
+     * Create a new ArchimateConcept for the given type.
+     * Used when importing concepts.
+     * @param type concept type from the XML file.
+     */
+    IArchimateConcept createArchimateConcept(String type) {
+        EClass eClass = ElementsMapping.getValue(type);
+        
+        if(eClass == null || !IArchimatePackage.eINSTANCE.getArchimateConcept().isSuperTypeOf(eClass)) {
+            System.err.println("Concept not found for: " + type);
+            return null;
         }
         
-        return "";
+        IArchimateConcept archimateConcept = (IArchimateConcept)IArchimateFactory.eINSTANCE.create(eClass);
+        
+        // Junction is a special case
+        if(archimateConcept instanceof IJunction junction && OR_JUNCTION.equals(type)) {
+            junction.setType(IJunction.OR_JUNCTION_TYPE);
+        }
+
+        return archimateConcept;
+    }
+    
+    /**
+     * Get the mapped name for an ArchimateConcept to save to XML file.
+     * Used when exporting concepts.
+     * @param concept the concept
+     */
+    String getTypeNameForConcept(IArchimateConcept concept) {
+        // Junction is a special case
+        if(concept instanceof IJunction junction) {
+            return IJunction.OR_JUNCTION_TYPE.equals(junction.getType()) ? OR_JUNCTION : AND_JUNCTION;
+        }
+        
+        return ElementsMapping.getKey(concept.eClass());
+    }
+    
+    /**
+     * Get the mapped name for an EClass to save to XML file.
+     * Used when exporting profile definitions.
+     * @param eClass The Eclass for a concept.
+     */
+    String getTypeNameForEClass(EClass eClass) {
+        return ElementsMapping.getKey(eClass);
+    }
+    
+    /**
+     * Get the EClass for a concept type.
+     * Used when importing profile definitions.
+     * @param type the Archimate concept type from the XML file.
+     */
+    EClass getEClassForType(String type) {
+        return ElementsMapping.getValue(type);
     }
 
+    /**
+     * Get the Viewpont name from its id
+     * Used when exporting viewpoints.
+     * @param viewPointID the id
+     */
+    String getViewpointName(String viewPointID) {
+        return ViewPointsMapping.getValue(viewPointID);
+    }
+    
+    /**
+     * Get the Viewpont id from its name
+     * Used when importing viewpoints.
+     * @param viewPointName the name
+     */
+    String getViewpointID(String viewPointName) {
+        String id = ViewPointsMapping.getKey(viewPointName);
+        return id != null ? id : "";
+    }
 }

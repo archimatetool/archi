@@ -20,8 +20,6 @@ public class Messages extends NLS {
 
     public static String XMLExchangeImportHandler_1;
 
-    public static String XMLModelImporter_0;
-
     public static String XMLModelImporter_1;
 
     public static String XMLModelImporter_10;

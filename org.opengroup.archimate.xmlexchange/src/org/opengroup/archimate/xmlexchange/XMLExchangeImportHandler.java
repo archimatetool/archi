@@ -6,7 +6,6 @@
 package org.opengroup.archimate.xmlexchange;
 
 import java.io.File;
-import java.io.IOException;
 
 import org.eclipse.core.commands.AbstractHandler;
 import org.eclipse.core.commands.ExecutionEvent;
@@ -18,8 +17,6 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.FileDialog;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.handlers.HandlerUtil;
-import org.jdom2.JDOMException;
-import org.xml.sax.SAXException;
 
 import com.archimatetool.editor.model.IEditorModelManager;
 import com.archimatetool.model.IArchimateModel;
@@ -46,25 +43,20 @@ public class XMLExchangeImportHandler extends AbstractHandler implements IXMLExc
         
         Exception[] exception = new Exception[1];
         
-        BusyIndicator.showWhile(Display.getCurrent(), new Runnable() {
-            @Override
-            public void run() {
-                // Validate file
-                try {
-                    XMLValidator validator = new XMLValidator();
-                    validator.validateXML(file);
-                    
-                    XMLModelImporter xmlModelImporter = new XMLModelImporter();
-                    IArchimateModel model = xmlModelImporter.createArchiMateModel(file);
-                    
-                    if(model != null) {
-                        IEditorModelManager.INSTANCE.openModel(model);
-                    }
+        BusyIndicator.showWhile(Display.getCurrent(), () -> {
+            try {
+                XMLExchangeUtils.validateXML(file);
+
+                XMLModelImporter xmlModelImporter = new XMLModelImporter();
+                IArchimateModel model = xmlModelImporter.createArchiMateModel(file);
+
+                if(model != null) {
+                    IEditorModelManager.INSTANCE.openModel(model);
                 }
-                catch(SAXException | IOException | JDOMException | XMLModelParserException ex) {
-                    exception[0] = ex;
-                    ex.printStackTrace();
-                }
+            }
+            catch(Exception ex) {
+                exception[0] = ex;
+                ex.printStackTrace();
             }
         });
         

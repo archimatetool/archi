@@ -25,11 +25,9 @@ import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TableViewerColumn;
 import org.eclipse.jface.viewers.TableViewerEditor;
 import org.eclipse.jface.viewers.TextCellEditor;
-import org.eclipse.jface.viewers.Viewer;
 import org.eclipse.jface.wizard.WizardPage;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.events.SelectionAdapter;
-import org.eclipse.swt.events.SelectionEvent;
+import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
@@ -102,8 +100,8 @@ public class ExportToXMLPageMetadata extends WizardPage {
         setDescription(Messages.ExportToXMLPageMetadata_16);
         setImageDescriptor(IArchiImages.ImageFactory.getImageDescriptor(IArchiImages.ECLIPSE_IMAGE_EXPORT_DIR_WIZARD));
         
-        fNames = new LinkedHashMap<String, String>();
-        fData = new LinkedHashMap<String, String>();
+        fNames = new LinkedHashMap<>();
+        fData = new LinkedHashMap<>();
         
         for(int i = 0; i < dcNames.length; i++) {
             fNames.put(dcNames[i], dcTitles[i]);
@@ -148,14 +146,6 @@ public class ExportToXMLPageMetadata extends WizardPage {
         // Content Provider
         fTableViewer.setContentProvider(new IStructuredContentProvider() {
             @Override
-            public void inputChanged(Viewer viewer, Object oldInput, Object newInput) {
-            }
-
-            @Override
-            public void dispose() {
-            }
-
-            @Override
             public Object[] getElements(Object inputElement) {
                 return fNames.keySet().toArray();
             }
@@ -181,15 +171,12 @@ public class ExportToXMLPageMetadata extends WizardPage {
         
         fClearAllButton = new Button(container, SWT.PUSH);
         fClearAllButton.setText(Messages.ExportToXMLPageMetadata_19);
-        fClearAllButton.addSelectionListener(new SelectionAdapter() {
-            @Override
-            public void widgetSelected(SelectionEvent e) {
-                for(Entry<String, String> entry : fData.entrySet()) {
-                    entry.setValue(""); //$NON-NLS-1$
-                }
-                fTableViewer.setInput(""); //$NON-NLS-1$
+        fClearAllButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
+            for(Entry<String, String> entry : fData.entrySet()) {
+                entry.setValue(""); //$NON-NLS-1$
             }
-        });
+            fTableViewer.setInput(""); //$NON-NLS-1$
+        }));
 
         fTableViewer.setInput(""); //$NON-NLS-1$
     }

@@ -11,10 +11,7 @@ import java.util.Locale;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.wizard.WizardPage;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.events.ModifyEvent;
-import org.eclipse.swt.events.ModifyListener;
-import org.eclipse.swt.events.SelectionAdapter;
-import org.eclipse.swt.events.SelectionEvent;
+import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
@@ -94,24 +91,18 @@ public class ExportToXMLPage extends WizardPage implements IPreferenceConstants 
             fFileTextField.setText(new File(System.getProperty("user.home"), fileName).getPath()); //$NON-NLS-1$
         }
         
-        fFileTextField.addModifyListener(new ModifyListener() {
-            @Override
-            public void modifyText(ModifyEvent e) {
-                validateFields();
-            }
+        fFileTextField.addModifyListener(_ -> {
+            validateFields();
         });
         
         Button fileButton = new Button(exportGroup, SWT.PUSH);
         fileButton.setText(Messages.ExportToXMLPage_10);
-        fileButton.addSelectionListener(new SelectionAdapter() {
-            @Override
-            public void widgetSelected(SelectionEvent e) {
-                File file = chooseFile();
-                if(file != null) {
-                    fFileTextField.setText(file.getPath());
-                }
+        fileButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
+            File file = chooseFile();
+            if(file != null) {
+                fFileTextField.setText(file.getPath());
             }
-        });
+        }));
         
         Group optionsGroup = new Group(container, SWT.NULL);
         optionsGroup.setText(Messages.ExportToXMLPage_4);

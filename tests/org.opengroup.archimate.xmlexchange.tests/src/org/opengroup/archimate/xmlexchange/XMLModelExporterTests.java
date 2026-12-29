@@ -41,8 +41,7 @@ public class XMLModelExporterTests {
         File outputFile = export(TestSupport.TEST_MODEL_FILE_ARCHISURANCE);
         
         // Validate
-        XMLValidator validator = new XMLValidator();
-        validator.validateXML(outputFile);
+        XMLExchangeUtils.validateXML(outputFile);
         
         // XSD files were copied
         assertTrue(new File(outputFile.getParentFile(), XMLExchangePlugin.ARCHIMATE3_DIAGRAM_XSD).exists());
