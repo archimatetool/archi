@@ -15,9 +15,7 @@ import java.util.Map.Entry;
 import java.util.TreeMap;
 
 import org.eclipse.draw2d.geometry.Point;
-import org.eclipse.emf.common.util.EList;
 import org.eclipse.emf.ecore.EObject;
-import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.FontData;
@@ -31,9 +29,7 @@ import com.archimatetool.editor.ui.ColorFactory;
 import com.archimatetool.editor.ui.FontFactory;
 import com.archimatetool.editor.utils.StringUtils;
 import com.archimatetool.jdom.JDOMUtils;
-import com.archimatetool.model.FolderType;
 import com.archimatetool.model.IAccessRelationship;
-import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
@@ -71,8 +67,17 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     // ArchiMate model
     private IArchimateModel fModel;
     
-    // Properties
-    private Map<String, String> fPropertyDefsList;
+    // Property Definitions
+    private Map<String, String> fPropertyDefs;
+    
+    // Elements
+    private List<IArchimateElement> fArchimateElements;
+    
+    // Relationships
+    private List<IArchimateRelationship> fArchimateRelationships;
+    
+    // Diagrams
+    private List<IArchimateDiagramModel> fArchimateDiagrams;
 
     /**
      * A map of DC metadata element tags mapped to values
@@ -133,16 +138,8 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         fMetadata = metadata;
     }
     
-    boolean hasMetadata() {
-        if(fMetadata != null) {
-            for(String value : fMetadata.values()) {
-                if(StringUtils.isSet(value)) {
-                    return true;
-                }
-            }
-        }
-        
-        return false;
+    private boolean hasMetadata() {
+        return fMetadata != null && fMetadata.values().stream().anyMatch(StringUtils::isSet);
     }
     
     /**
@@ -172,7 +169,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * @return A JDOM Document
      */
-    Document createDocument() {
+    private Document createDocument() {
         return new Document(); 
     }
     
@@ -180,7 +177,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
      * @param doc
      * @return The Root JDOM Element
      */
-    Element createRootElement(Document doc) {
+    private Element createRootElement(Document doc) {
         Element rootElement = new Element(ELEMENT_MODEL, ARCHIMATE3_NAMESPACE);
         doc.setRootElement(rootElement);
 
@@ -221,8 +218,8 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     private void writeModel(Element rootElement) {
         rootElement.setAttribute(ATTRIBUTE_IDENTIFIER, checkID(fModel));
         
-        // Gather all properties now
-        fPropertyDefsList = getAllUniquePropertyKeysForModel();
+        // Collect all objects now
+        collectObjects();
         
         // Name
         writeTextToElement(fModel.getName(), rootElement, ELEMENT_NAME, true);
@@ -254,12 +251,47 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         writeViews(rootElement);
     }
     
+    /**
+     * Collect all objects in the model
+     */
+    private void collectObjects() {
+        fPropertyDefs = new TreeMap<>();
+        fArchimateElements = new ArrayList<>();
+        fArchimateRelationships = new ArrayList<>();
+        fArchimateDiagrams = new ArrayList<>();
+        
+        for(Iterator<EObject> iter = fModel.eAllContents(); iter.hasNext();) {
+            EObject eObject = iter.next();
+            
+            switch(eObject) {
+                case IArchimateElement element -> fArchimateElements.add(element);
+                case IArchimateRelationship relation -> fArchimateRelationships.add(relation);
+                case IArchimateDiagramModel dm -> fArchimateDiagrams.add(dm);
+                
+                case IProperty property -> {
+                    String name = property.getKey();
+                    if(hasSomeText(name) && !fPropertyDefs.containsKey(name)) {
+                        fPropertyDefs.put(name, UUIDFactory.createID(null));
+                    }
+                }
+                
+                default -> {}
+            };
+            
+            // If there is an object with a Profile add a special property definition
+            if(eObject instanceof IProfiles profilesObject && profilesObject.getPrimaryProfile() != null
+                    && !fPropertyDefs.containsKey("Specialization")) { //$NON-NLS-1$
+                fPropertyDefs.put("Specialization", "specialization"); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+        }
+    }
+    
     // ========================================= Metadata ======================================
     
     /**
      * Write any DC Metadata
      */
-    Element writeMetadata(Element rootElement) {
+    private Element writeMetadata(Element rootElement) {
         if(!hasMetadata()) {
             return null;
         }
@@ -291,27 +323,25 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write all elements
      */
-    Element writeModelElements(Element rootElement) {
-        Element elementsElement = new Element(ELEMENT_ELEMENTS, ARCHIMATE3_NAMESPACE);
+    private Element writeModelElements(Element rootElement) {
+        if(fArchimateElements.isEmpty()) {
+            return null;
+        }
         
-        for(IArchimateElement element : getConcepts(fModel, IArchimateElement.class)) {
+        Element elementsElement = new Element(ELEMENT_ELEMENTS, ARCHIMATE3_NAMESPACE);
+        rootElement.addContent(elementsElement);
+        
+        for(IArchimateElement element : fArchimateElements) {
             writeModelElement(element, elementsElement);
         }
         
-        // If there are elements
-        if(!elementsElement.getChildren().isEmpty()) {
-            rootElement.addContent(elementsElement);
-            return elementsElement;
-        }
-        
-        // No children, so return null
-        return null;
+        return elementsElement;
     }
     
     /**
      * Write an element
      */
-    Element writeModelElement(IArchimateElement element, Element elementsElement) { 
+    private Element writeModelElement(IArchimateElement element, Element elementsElement) { 
         Element elementElement = new Element(ELEMENT_ELEMENT, ARCHIMATE3_NAMESPACE);
         elementsElement.addContent(elementElement);
         
@@ -338,27 +368,25 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write the relationships
      */
-    Element writeModelRelationships(Element rootElement) {
-        Element relationshipsElement = new Element(ELEMENT_RELATIONSHIPS, ARCHIMATE3_NAMESPACE);
+    private Element writeModelRelationships(Element rootElement) {
+        if(fArchimateRelationships.isEmpty()) {
+            return null;
+        }
         
-        for(IArchimateRelationship relationship : getConcepts(fModel.getFolder(FolderType.RELATIONS), IArchimateRelationship.class)) {
+        Element relationshipsElement = new Element(ELEMENT_RELATIONSHIPS, ARCHIMATE3_NAMESPACE);
+        rootElement.addContent(relationshipsElement);
+        
+        for(IArchimateRelationship relationship : fArchimateRelationships) {
             writeModelRelationship(relationship, relationshipsElement);
         }
         
-        // If there are relationships
-        if(!relationshipsElement.getChildren().isEmpty()) {
-            rootElement.addContent(relationshipsElement);
-            return relationshipsElement;
-        }
-        
-        // No children, so return null
-        return null;
+        return relationshipsElement;
     }
     
     /**
      * Write a relationship
      */
-    Element writeModelRelationship(IArchimateRelationship relationship, Element relationshipsElement) { 
+    private Element writeModelRelationship(IArchimateRelationship relationship, Element relationshipsElement) { 
         Element relationshipElement = new Element(ELEMENT_RELATIONSHIP, ARCHIMATE3_NAMESPACE);
         relationshipsElement.addContent(relationshipElement);
         
@@ -423,7 +451,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     
     // ========================================= Organizations ======================================
 
-    Element writeOrganizations(Element rootElement) {
+    private Element writeOrganizations(Element rootElement) {
         Element organizationsElement = new Element(ELEMENT_ORGANIZATIONS, ARCHIMATE3_NAMESPACE);
         
         for(IFolder folder : fModel.getFolders()) {
@@ -443,7 +471,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         return null;
     }
     
-    Element writeFolder(IFolder folder, Element parentElement) {
+    private Element writeFolder(IFolder folder, Element parentElement) {
         Element itemElement = new Element(ELEMENT_ITEM, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(itemElement);
         
@@ -477,15 +505,15 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     
     // ========================================= Properties ======================================
 
-    Element writeModelPropertiesDefinitions(Element rootElement) {
-        if(fPropertyDefsList.isEmpty()) {
+    private Element writeModelPropertiesDefinitions(Element rootElement) {
+        if(fPropertyDefs.isEmpty()) {
             return null;
         }
         
         Element propertiesDefinitionsElement = new Element(ELEMENT_PROPERTYDEFINITIONS, ARCHIMATE3_NAMESPACE);
         rootElement.addContent(propertiesDefinitionsElement);
 
-        for(Entry<String, String> entry : fPropertyDefsList.entrySet()) {
+        for(Entry<String, String> entry : fPropertyDefs.entrySet()) {
             Element propertyDefElement = new Element(ELEMENT_PROPERTYDEFINITION, ARCHIMATE3_NAMESPACE);
             propertiesDefinitionsElement.addContent(propertyDefElement);
             
@@ -501,45 +529,19 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     }
     
     /**
-     * @return All unique property types in the model
-     */
-    Map<String, String> getAllUniquePropertyKeysForModel() {
-        Map<String, String> list = new TreeMap<>();
-        
-        String id = "propid-"; //$NON-NLS-1$
-        int idCount = 1;
-        
-        for(Iterator<EObject> iter = fModel.eAllContents(); iter.hasNext();) {
-            EObject eObject = iter.next();
-            if(eObject instanceof IProperty property) {
-                String name = property.getKey();
-                if(name != null && !list.containsKey(name)) {
-                    list.put(name, id + (idCount++));
-                }
-            }
-            // If this is an object with a Profile add a special property definition
-            if(eObject instanceof IProfiles profilesObject && profilesObject.getPrimaryProfile() != null) {
-                list.put("Specialization", "specialization"); //$NON-NLS-1$ //$NON-NLS-2$
-            }
-        }
-        
-        return list;
-    }
-    
-    /**
      * Write all property values for a given element
      * @param properties
      * @param parentElement
      * @return The Element
      */
-    Element writeProperties(IProperties properties, Element parentElement) {
+    private Element writeProperties(IProperties properties, Element parentElement) {
         Element propertiesElement = new Element(ELEMENT_PROPERTIES, ARCHIMATE3_NAMESPACE);
         
         for(IProperty property : properties.getProperties()) {
             String name = property.getKey();
             String value = property.getValue();
             if(hasSomeText(name)) {
-                String propertyRefID = fPropertyDefsList.get(name);
+                String propertyRefID = fPropertyDefs.get(name);
                 if(propertyRefID != null) {
                     writePropertyValue(propertiesElement, propertyRefID, value, true);
                 }
@@ -554,7 +556,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
             }
         }
         
-        if(propertiesElement.getChildren().size() > 0) {
+        if(!propertiesElement.getChildren().isEmpty()) {
             parentElement.addContent(propertiesElement);
         }
         
@@ -564,7 +566,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a Property value referencing a property ref id
      */
-    Element writePropertyValue(Element propertiesElement, String propertyRefID, String propertyValue, boolean withLanguageCode) {
+    private Element writePropertyValue(Element propertiesElement, String propertyRefID, String propertyValue, boolean withLanguageCode) {
         Element propertyElement = new Element(ELEMENT_PROPERTY, ARCHIMATE3_NAMESPACE);
         propertiesElement.addContent(propertyElement);
         propertyElement.setAttribute(ATTRIBUTE_PROPERTY_IDENTIFIERREF, propertyRefID);
@@ -578,10 +580,8 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     
     // ========================================= Views ======================================
     
-    Element writeViews(Element rootElement) {
-        // Do we have any views?
-        EList<IDiagramModel> views = fModel.getDiagramModels();
-        if(views.isEmpty()) {
+    private Element writeViews(Element rootElement) {
+        if(fArchimateDiagrams.isEmpty()) {
             return null;
         }
         
@@ -591,18 +591,16 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
         Element diagramsElement = new Element(ELEMENT_DIAGRAMS, ARCHIMATE3_NAMESPACE);
         viewsElement.addContent(diagramsElement);
         
-        for(IDiagramModel dm : views) {
-            if(dm instanceof IArchimateDiagramModel adm) {
-                writeView(adm, diagramsElement);
-            }
+        for(IArchimateDiagramModel dm : fArchimateDiagrams) {
+            writeView(dm, diagramsElement);
         }
         
         return viewsElement;
     }
     
-    Element writeView(IArchimateDiagramModel dm, Element viewsElement) {
+    private Element writeView(IArchimateDiagramModel dm, Element diagramsElement) {
         Element viewElement = new Element(ELEMENT_VIEW, ARCHIMATE3_NAMESPACE);
-        viewsElement.addContent(viewElement);
+        diagramsElement.addContent(viewElement);
 
         // Identifier
         viewElement.setAttribute(ATTRIBUTE_IDENTIFIER, checkID(dm));
@@ -645,7 +643,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write all diagram nodes
      */
-    void writeNodes(IDiagramModel dm, Element viewElement, Point diagramOffset) {
+    private void writeNodes(IDiagramModel dm, Element viewElement, Point diagramOffset) {
         for(IDiagramModelObject child : dm.getChildren()) {
             writeNode(child, viewElement, diagramOffset);
         }
@@ -654,7 +652,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a diagram node
      */
-    void writeNode(IDiagramModelObject dmo, Element parentElement, Point diagramOffset) {
+    private void writeNode(IDiagramModelObject dmo, Element parentElement, Point diagramOffset) {
         if(dmo instanceof IDiagramModelArchimateObject dmao) {
             writeArchimateNode(dmao, parentElement, diagramOffset);
         }
@@ -675,7 +673,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write an ArchiMate node
      */
-    Element writeArchimateNode(IDiagramModelArchimateObject dmao, Element parentElement, Point diagramOffset) {
+    private Element writeArchimateNode(IDiagramModelArchimateObject dmao, Element parentElement, Point diagramOffset) {
         Element nodeElement = new Element(ELEMENT_NODE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(nodeElement);
         
@@ -706,7 +704,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a Group node
      */
-    Element writeGroupNode(IDiagramModelGroup group, Element parentElement, Point diagramOffset) {
+    private Element writeGroupNode(IDiagramModelGroup group, Element parentElement, Point diagramOffset) {
         Element nodeElement = new Element(ELEMENT_NODE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(nodeElement);
         
@@ -739,7 +737,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a Note node
      */
-    Element writeNoteNode(IDiagramModelNote note, Element parentElement, Point diagramOffset) {
+    private Element writeNoteNode(IDiagramModelNote note, Element parentElement, Point diagramOffset) {
         Element nodeElement = new Element(ELEMENT_NODE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(nodeElement);
         
@@ -764,7 +762,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a View Reference node
      */
-    Element writeViewReferenceNode(IDiagramModelReference ref, Element parentElement, Point diagramOffset) {
+    private Element writeViewReferenceNode(IDiagramModelReference ref, Element parentElement, Point diagramOffset) {
         Element nodeElement = new Element(ELEMENT_NODE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(nodeElement);
         
@@ -798,7 +796,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a node style
      */
-    Element writeNodeStyle(IDiagramModelObject dmo, Element nodeElement) {
+    private Element writeNodeStyle(IDiagramModelObject dmo, Element nodeElement) {
         Element styleElement = new Element(ELEMENT_STYLE, ARCHIMATE3_NAMESPACE);
         nodeElement.addContent(styleElement);
         
@@ -817,7 +815,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write fill colour of a diagram object
      */
-    Element writeFillColor(IDiagramModelObject dmo, Element parentElement) {
+    private Element writeFillColor(IDiagramModelObject dmo, Element parentElement) {
         Element fillColorElement = null;
         
         RGB rgb = ColorFactory.convertStringToRGB(dmo.getFillColor());
@@ -842,7 +840,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write all connections
      */
-    void writeConnections(IDiagramModel dm, Element parentElement, Point diagramOffset) {
+    private void writeConnections(IDiagramModel dm, Element parentElement, Point diagramOffset) {
         for(Iterator<EObject> iter = dm.eAllContents(); iter.hasNext();) {
             EObject eObject = iter.next();
             // ArchiMate connection
@@ -862,7 +860,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Check whether this is a nested connection - assume all nested connections should be hidden
      */
-    boolean isNestedConnection(IDiagramModelArchimateConnection connection) {
+    private boolean isNestedConnection(IDiagramModelArchimateConnection connection) {
         if(connection.getSource() instanceof IDiagramModelArchimateObject src && connection.getTarget() instanceof IDiagramModelArchimateObject tgt) {
             return src.getChildren().contains(tgt) || tgt.getChildren().contains(src);
         }
@@ -872,7 +870,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a connection
      */
-    Element writeConnection(IDiagramModelConnection connection, Element parentElement, Point diagramOffset) {
+    private Element writeConnection(IDiagramModelConnection connection, Element parentElement, Point diagramOffset) {
         Element connectionElement = new Element(ELEMENT_CONNECTION, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(connectionElement);
         
@@ -908,7 +906,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write connection bendpoints
      */
-    void writeConnectionBendpoints(IDiagramModelConnection connection, Element connectionElement, Point diagramOffset) {
+    private void writeConnectionBendpoints(IDiagramModelConnection connection, Element connectionElement, Point diagramOffset) {
         // TODO: Doesn't work for connection->connection
         if(connection.getSource() instanceof IDiagramModelConnection || connection.getTarget() instanceof IDiagramModelConnection) {
             return;
@@ -931,7 +929,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write a connection style
      */
-    Element writeConnectionStyle(IDiagramModelConnection connection, Element parentElement) {
+    private Element writeConnectionStyle(IDiagramModelConnection connection, Element parentElement) {
         Element styleElement = new Element(ELEMENT_STYLE, ARCHIMATE3_NAMESPACE);
         parentElement.addContent(styleElement);
         
@@ -953,31 +951,9 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     // ========================================= Helpers ======================================
     
     /**
-     * Return all elements/relations
-     */
-    private <T extends IArchimateConcept> List<T> getConcepts(EObject parent, Class<T> type) {
-        List<T> list = new ArrayList<>();
-
-        if(parent == null) {
-            return list;
-        }
-
-        Iterator<EObject> iterator = EcoreUtil.getAllContents(parent, false);
-
-        while(iterator.hasNext()) {
-            EObject next = iterator.next();
-            if(type.isInstance(next)) {
-                list.add(type.cast(next));
-            }
-        }
-
-        return list;
-    }
-    
-    /**
      * Write line colour of a diagram object
      */
-    Element writeLineColor(ILineObject lineObject, Element parentElement) {
+    private Element writeLineColor(ILineObject lineObject, Element parentElement) {
         Element lineColorElement = null;
         
         RGB rgb = ColorFactory.convertStringToRGB(lineObject.getLineColor());
@@ -1006,7 +982,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write font of a diagram component
      */
-    Element writeFont(IFontAttribute fontObject, Element styleElement) {
+    private Element writeFont(IFontAttribute fontObject, Element styleElement) {
         Element fontElement = new Element(ELEMENT_FONT, ARCHIMATE3_NAMESPACE);
         
         try {
@@ -1061,7 +1037,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write RGB attribute on an Element 
      */
-    void writeRGBAttributes(RGB rgb, int alpha, Element colorElement) {
+    private void writeRGBAttributes(RGB rgb, int alpha, Element colorElement) {
         if(rgb == null) {
             rgb = new RGB(0, 0, 0);
         }
@@ -1079,7 +1055,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
     /**
      * Write absolute bounds of a diagram object
      */
-    void writeAbsoluteBounds(IDiagramModelObject dmo, Element element, Point diagramOffset) {
+    private void writeAbsoluteBounds(IDiagramModelObject dmo, Element element, Point diagramOffset) {
         IBounds bounds = DiagramModelUtils.getAbsoluteBounds(dmo);
         
         // Compensate for negative offset, if any
@@ -1096,7 +1072,7 @@ public class XMLModelExporter implements IXMLExchangeGlobals {
      * Write some text to a given JDOM Element.
      * If mandatory write at least an empty tag
      */
-    Element writeTextToElement(String text, Element parentElement, String childElementName, boolean mandatory) {
+    private Element writeTextToElement(String text, Element parentElement, String childElementName, boolean mandatory) {
         if(text == null) {
             text = ""; //$NON-NLS-1$
         }

@@ -561,13 +561,13 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
     
     // ========================================= Views ======================================
 
-    private void parseViews(Element viewsElement) throws XMLModelParserException {
-        if(viewsElement == null) { // Optional
+    private void parseViews(Element diagramsElement) throws XMLModelParserException {
+        if(diagramsElement == null) { // Optional
             return;
         }
         
         // Add the views first because there may be child node view references
-        for(Element viewElement : viewsElement.getChildren(ELEMENT_VIEW, ARCHIMATE3_NAMESPACE)) {
+        for(Element viewElement : diagramsElement.getChildren(ELEMENT_VIEW, ARCHIMATE3_NAMESPACE)) {
             IArchimateDiagramModel dm = IArchimateFactory.eINSTANCE.createArchimateDiagramModel();
             fModel.getDefaultFolderForObject(dm).getElements().add(dm);
             
@@ -649,7 +649,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
                 
                 // Does the graphical node have children?
                 // Our notes cannot contain children, so if it does contain children it has to be a Group.
-                boolean hasChildren = nodeElement.getChildren(ELEMENT_NODE, ARCHIMATE3_NAMESPACE).size() > 0;
+                boolean hasChildren = !nodeElement.getChildren(ELEMENT_NODE, ARCHIMATE3_NAMESPACE).isEmpty();
                 
                 // Is it a label with view ref?
                 boolean isViewRef = isLabel && nodeElement.getChild(ELEMENT_VIEWREF, ARCHIMATE3_NAMESPACE) != null;
@@ -1048,7 +1048,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
     /**
      * Get the RGB String for an element, or null.
      */
-    String getRGBColorString(Element rgbElement) throws XMLModelParserException {
+    private String getRGBColorString(Element rgbElement) throws XMLModelParserException {
         if(rgbElement == null) {
             return null;
         }
@@ -1071,7 +1071,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
     /**
      * @return The Alpha value for an element, converted to 0-255
      */
-    int getRGBAlphaValue(Element rgbElement) {
+    private int getRGBAlphaValue(Element rgbElement) {
         if(rgbElement != null) {
             String alphaString = rgbElement.getAttributeValue(ATTRIBUTE_A);
             if(hasValue(alphaString)) {
@@ -1083,7 +1083,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
         return 255;
     }
     
-    String getChildElementText(Element parentElement, String childElementName, boolean normalise) {
+    private String getChildElementText(Element parentElement, String childElementName, boolean normalise) {
         // Check for localised element according to the system's locale
         String code = Locale.getDefault().getLanguage();
         if(code == null) {
@@ -1102,7 +1102,7 @@ public class XMLModelImporter implements IXMLExchangeGlobals {
         return element == null ? null : normalise ? element.getTextNormalize() : element.getText();
     }
     
-    boolean hasValue(String val) {
+    private boolean hasValue(String val) {
         return StringUtils.isSet(val);
     }
 }
